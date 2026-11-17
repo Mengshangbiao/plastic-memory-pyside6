@@ -1,0 +1,190 @@
+"""Application windows and editor/player composition."""
+
+from pathlib import Path
+import datetime
+import sys
+
+from plastic_memory import paths
+from plastic_memory.ai.workers import AiStoryWorker
+from plastic_memory.qt import QApplication, QMainWindow, QMessageBox, QStackedWidget, QTimer
+from plastic_memory.runtime.player import PlayerPage
+from plastic_memory.services.assets import AssetManager
+from plastic_memory.services.audio import AudioBus
+from plastic_memory.services.matting import MattingWorker
+from plastic_memory.services.storage import load_settings, save_settings
+from plastic_memory.ui.editor import EditorPage
+from plastic_memory.ui.library import LibraryDialog
+from plastic_memory.ui.menu import MainMenu
+from plastic_memory.ui.settings import SettingsDialog
+from plastic_memory.ui.theme import QSS, _apply_dark_palette
+
+
+class PlayerHost(QMainWindow):
+    """播放器外壳：只建游玩页，不构造菜单与编辑器。
+
+    `--play <工程>` 用它启动；导出的可玩包里 game.exe 走的也是这条路。
+    """
+
+    def __init__(self, project_path):
+        super().__init__()
+        self.player_only = True
+        self.setWindowTitle("可塑性记忆")
+        self.settings = load_settings()
+        self.audio = AudioBus(self.settings, self)
+        self.player = PlayerPage(self)
+        self.setCentralWidget(self.player)
+        self.resize(1280, 720)
+        self._path = str(project_path)
+        if self.settings.get("fullscreen"):
+            self.showFullScreen()
+        QTimer.singleShot(0, self._open_game)
+
+    def _open_game(self):
+        self.player.load(self._path)
+        self.setWindowTitle(f"可塑性记忆 · {Path(self._path).parent.name}")
+
+    # -- 游玩页只依赖这几个壳能力 ------------------------------------------
+    def to_menu(self):
+        self.close()
+
+    def shell_apply_fullscreen(self, on):
+        if on:
+            self.showFullScreen()
+        else:
+            self.showNormal()
+        if self.player is not None:
+            self.player._fit_stage()
+
+    def closeEvent(self, e):
+        if self.audio is not None:
+            self.audio.stop_all()
+        super().closeEvent(e)
+
+
+def run_player(project_path):
+    """只以播放器身份启动：参数可以是 project.json，也可以是工程文件夹。"""
+    app = QApplication.instance() or QApplication(sys.argv)
+    _apply_dark_palette(app)
+    app.setStyleSheet(QSS)
+    p = Path(project_path)
+    if p.is_dir():
+        p = p / "project.json"
+    if not p.is_file():
+        QMessageBox.critical(None, "打不开这部回忆",
+                             f"找不到工程文件：\n{project_path}")
+        return 1
+    host = PlayerHost(p)
+    host.show()
+    if host.settings.get("fullscreen"):
+        host.showFullScreen()
+    return app.exec()
+
+
+class Shell(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("可塑性记忆")
+        self.resize(1120, 720)
+        self.settings = self._load_settings()
+        # 记录本次打开时间：首页状态栏「LAST」显示上次启动时刻（键不存在时补默认键）
+        self.settings.setdefault("last_open", "—")
+        self.settings["last_open"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+        save_settings(self.settings)
+        self.audio = AudioBus(self.settings, self)     # 全局音频总线（音量随设置）
+
+        # 存放保存文件的文件夹：启动即建好，随时可见可用
+        (paths.data_root() / "projects" / "default").mkdir(parents=True, exist_ok=True)
+
+        self.stack = QStackedWidget()
+        self.menu = MainMenu(self)
+        self.editor = EditorPage(self)
+        self.player = PlayerPage(self)
+        self.stack.addWidget(self.menu)
+        self.stack.addWidget(self.editor)
+        self.stack.addWidget(self.player)
+        self.setCentralWidget(self.stack)
+
+        if self.settings.get("fullscreen"):
+            self.showFullScreen()
+
+    def _load_settings(self):
+        return load_settings()
+
+    def shell_apply_fullscreen(self, on):
+        if on:
+            self.showFullScreen()
+        else:
+            self.showNormal()
+        # 全屏切换常发生在菜单/设置页（游玩页隐藏），隐藏页收不到可靠
+        # resize：这里立即让游玩页按新尺寸重新铺满，等切回游玩页即正常
+        if self.player is not None:
+            self.player._fit_stage()
+
+    # -- 页面切换 -----------------------------------------------------------
+    def open_editor(self, path=None):
+        # QPushButton.clicked 会自动传入 checked=False（bool），必须归一化，
+        # 否则 Path(False) 抛 TypeError、槽函数静默中断，按钮就“点不开”
+        if isinstance(path, bool) or not path:
+            path = None
+        self.editor.reload_project(path)
+        self.stack.setCurrentWidget(self.editor)
+        self.setWindowTitle("可塑性记忆 · 创造回忆")
+
+    def to_menu(self):
+        self.stack.setCurrentWidget(self.menu)
+        self.setWindowTitle("可塑性记忆")
+
+    def open_library(self):
+        LibraryDialog(self, paths.data_root() / "projects", self.open_editor,
+                      self.open_player, mode="play",
+                      current_path=self.editor.project_path,
+                      on_rename=self.on_project_renamed).exec()
+
+    def open_make(self):
+        """创造回忆：先选历史项目继续编辑，或新建。"""
+        LibraryDialog(self, paths.data_root() / "projects", self.open_editor,
+                      self.open_player, mode="make",
+                      current_path=self.editor.project_path,
+                      on_rename=self.on_project_renamed).exec()
+
+    def on_project_renamed(self, old_dir, new_dir):
+        """工程文件夹改名后，把编辑/游玩页持有的旧路径换掉。"""
+        old_dir, new_dir = Path(old_dir), Path(new_dir)
+        self.editor.on_project_renamed(old_dir, new_dir)
+        try:
+            if self.player is not None and self.player.project_path is not None:
+                if Path(self.player.project_path).parent == old_dir:
+                    self.player.project_path = new_dir / "project.json"
+                    self.player.assets = AssetManager(self.player.project_path)
+        except Exception:
+            pass
+
+    def open_player(self, path=None):
+        if isinstance(path, bool) or not path:
+            path = None
+        if path is None:
+            path = self.editor.project_path
+        self.stack.setCurrentWidget(self.player)
+        self.setWindowTitle("可塑性记忆 · 游玩")
+        self.player.load(path)
+
+    def open_settings(self):
+        SettingsDialog(self, self.settings).exec()
+
+    def closeEvent(self, e):
+        MattingWorker.wait_all()      # 在跑的 AI 抠图线程短暂收尾，防退出崩溃
+        AiStoryWorker.wait_all(2000)  # AI 剧情任务同样收尾（弹窗模态期间通常无任务）
+        if self.editor.dirty:
+            ret = QMessageBox.question(
+                self, "可塑性记忆",
+                "有未保存的修改。要在离开前把回忆收好吗？",
+                QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel,
+                QMessageBox.Save)
+            if ret == QMessageBox.Save:
+                if not self.editor.save_project(silent=True):
+                    e.ignore()          # 存不上就别关，别把回忆关没了
+                    return
+            elif ret == QMessageBox.Cancel:
+                e.ignore()
+                return
+        super().closeEvent(e)

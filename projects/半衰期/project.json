@@ -1,0 +1,232 @@
+{
+  "meta": {
+    "app": "可塑性记忆",
+    "version": "0.3"
+  },
+  "skin": {
+    "dialog": "SAKURA",
+    "choice": "SAKURA"
+  },
+  "characters": [],
+  "nodes": [
+    {
+      "id": "start",
+      "type": "开幕",
+      "x": -424.0,
+      "y": -37.0,
+      "label": "开幕",
+      "segments": [],
+      "open_stage": {
+        "images": [
+          {
+            "cat": "button",
+            "asset": "",
+            "is_button": true,
+            "text": "开始游戏",
+            "action": "start",
+            "x": 799.8550943396227,
+            "y": 572.6067924528302,
+            "w": 320.0,
+            "h": 84.0,
+            "rot": 0.0,
+            "opacity": 1.0,
+            "layer": "char",
+            "motions": []
+          },
+          {
+            "cat": "button",
+            "asset": "",
+            "is_button": true,
+            "text": "存档",
+            "action": "load",
+            "x": 800.0,
+            "y": 687.7001257861635,
+            "w": 320.0,
+            "h": 84.0,
+            "rot": 0.0,
+            "opacity": 1.0,
+            "layer": "char",
+            "motions": []
+          },
+          {
+            "cat": "button",
+            "asset": "",
+            "is_button": true,
+            "text": "退出",
+            "action": "exit",
+            "x": 800.0,
+            "y": 810.5056603773585,
+            "w": 320.0,
+            "h": 84.0,
+            "rot": 0.0,
+            "opacity": 1.0,
+            "layer": "char",
+            "motions": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "n1",
+      "type": "事件",
+      "x": -180.64313306484752,
+      "y": -37.4797402810882,
+      "label": "事件 E01",
+      "segments": [
+        {
+          "char": "旁白",
+          "text": "杀我啊",
+          "dlg": {
+            "use": true,
+            "asset": null,
+            "fill": "#141820",
+            "border": "#5c8dff",
+            "text_color": "#e6e8eb",
+            "x": 70,
+            "y": 664,
+            "w": 1460,
+            "h": 196,
+            "appear": "fly_right",
+            "disappear": 2
+          }
+        }
+      ],
+      "event_props": {
+        "bg": "",
+        "blur": false,
+        "click": "",
+        "bgm": ""
+      }
+    },
+    {
+      "id": "n2",
+      "type": "选项",
+      "x": 118.0,
+      "y": -125.0,
+      "label": "选项 O01",
+      "segments": [],
+      "choice_text": "",
+      "require": [],
+      "btn_text": ""
+    },
+    {
+      "id": "n3",
+      "type": "选项",
+      "x": 113.1298701762787,
+      "y": 48.463297558877755,
+      "label": "选项 O02",
+      "segments": [],
+      "choice_text": "",
+      "require": [],
+      "btn_text": ""
+    },
+    {
+      "id": "n4",
+      "type": "事件",
+      "x": 402.03999999999985,
+      "y": -130.92749999999995,
+      "label": "事件 E02",
+      "segments": [],
+      "event_props": {
+        "bg": "",
+        "blur": false,
+        "click": "",
+        "bgm": ""
+      }
+    },
+    {
+      "id": "n5",
+      "type": "事件",
+      "x": 402.03999999999996,
+      "y": 43.64249999999999,
+      "label": "事件 E03",
+      "segments": [],
+      "event_props": {
+        "bg": "",
+        "blur": false,
+        "click": "",
+        "bgm": ""
+      }
+    },
+    {
+      "id": "n6",
+      "type": "事件",
+      "x": 649.3474999999999,
+      "y": -39.675,
+      "label": "事件 E04",
+      "segments": [],
+      "event_props": {
+        "bg": "",
+        "blur": false,
+        "click": "",
+        "bgm": ""
+      }
+    },
+    {
+      "id": "n7",
+      "type": "事件",
+      "x": 919.1374999999998,
+      "y": -44.96499999999999,
+      "label": "事件 E05",
+      "segments": [],
+      "event_props": {
+        "bg": "",
+        "blur": false,
+        "click": "",
+        "bgm": ""
+      }
+    },
+    {
+      "id": "n8",
+      "type": "事件",
+      "x": 687.0926418749997,
+      "y": 276.1027884374999,
+      "label": "事件 E06",
+      "segments": [],
+      "event_props": {
+        "bg": "",
+        "blur": false,
+        "click": "",
+        "bgm": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "start",
+      "to": "n1"
+    },
+    {
+      "from": "n1",
+      "to": "n2"
+    },
+    {
+      "from": "n1",
+      "to": "n3"
+    },
+    {
+      "from": "n2",
+      "to": "n4"
+    },
+    {
+      "from": "n3",
+      "to": "n5"
+    },
+    {
+      "from": "n4",
+      "to": "n6"
+    },
+    {
+      "from": "n5",
+      "to": "n6"
+    },
+    {
+      "from": "n6",
+      "to": "n7"
+    },
+    {
+      "from": "n7",
+      "to": "n8"
+    }
+  ]
+}

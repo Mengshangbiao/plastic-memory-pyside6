@@ -1,0 +1,65 @@
+"""Atomic JSON persistence and application settings."""
+
+from pathlib import Path
+import json
+import os
+import shutil
+
+from plastic_memory import paths
+
+
+def atomic_write_text(path, text, *, backup=False):
+    """把文本原子地写到 path：先写同目录临时文件，再 os.replace 顶替。
+
+    · 写到一半崩溃/断电，最多留下一个 .tmp，原文件仍是完整的上一版；
+    · backup=True 时，覆盖前把现有文件复制成「<文件名>.bak」留上一版；
+    · 失败会抛异常，由调用方提示——但现有文件不会被写坏。
+    """
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if backup and path.exists():
+        shutil.copy2(path, path.with_name(path.name + ".bak"))
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except Exception:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+        raise
+
+
+def save_json(path, data, *, backup=True):
+    """工程/存档统一落盘入口：UTF-8 + 缩进 2 + 原子写。"""
+    atomic_write_text(path, json.dumps(data, ensure_ascii=False, indent=2),
+                      backup=backup)
+
+
+DEFAULT_SETTINGS = {
+    "vol_game": 70, "vol_voice": 80, "vol_bgm": 60,
+    "text_speed": 50, "fullscreen": False,
+}
+
+
+def load_settings():
+    """读 settings.json；不存在/读坏都退回默认值，不拦启动。"""
+    try:
+        if paths.settings_file().exists():
+            data = json.loads(paths.settings_file().read_text("utf-8"))
+            if isinstance(data, dict):
+                return data
+    except Exception:
+        pass
+    return dict(DEFAULT_SETTINGS)
+
+
+def save_settings(settings):
+    try:
+        save_json(paths.settings_file(), settings, backup=False)
+    except Exception:
+        pass

@@ -1,0 +1,532 @@
+"""Graph data, connection rules, story decisions, and validation."""
+
+import hashlib
+import json
+
+from plastic_memory.constants import APP_VERSION, NARRATOR, NODE_META, SPEAKER_COLORS
+
+
+OUT_TARGETS = {
+    # 设计文档 4.3.1 连线规则表：出边目标白名单
+    "开幕":     ("事件", "乱数选择"),
+    "事件":     ("事件", "选项", "结局", "乱数选择"),
+    "选项":     ("事件", "结局", "乱数选择"),
+    "乱数选择": ("事件",),
+    "结局":     (),
+}
+
+
+class GraphModel:
+    """节点 / 连线的纯数据模型 + 规则引擎 + 序列化。"""
+
+    def __init__(self):
+        self.nodes = {}                      # id -> {type,x,y,label,segments,...}
+        self.edges = []                      # [(src_id, dst_id)]
+        self.characters = []                 # [{name,color}] 剧情人物表
+        self.skin = {"dialog": "SAKURA", "choice": "SAKURA"}   # 公用素材皮肤
+        self._seq = 0
+        self._type_serial = {}               # type -> 已用最大序号
+        self.on_change = []                  # 回调列表（编辑器挂状态刷新）
+
+    # -- 基础 -------------------------------------------------------------
+    def auto_id(self):
+        self._seq += 1
+        return f"n{self._seq}"
+
+    def _next_serial(self, ntype):
+        used = [v for v in self._type_serial.values()]
+        n = self._type_serial.get(ntype, 0) + 1
+        self._type_serial[ntype] = n
+        return n
+
+    def add_node(self, ntype, x, y, node_id=None, label=None):
+        nid = node_id or self.auto_id()
+        meta = NODE_META[ntype]
+        if label is None:
+            sn = self._next_serial(ntype)
+            label = "开幕" if ntype == "开幕" else f"{ntype} {meta['prefix']}{sn:02d}"
+        rec = {"type": ntype, "x": float(x), "y": float(y), "label": label,
+               "segments": []}
+        if ntype in ("事件", "结局"):
+            rec["event_props"] = {"bg": "", "blur": False, "click": "", "bgm": ""}
+        if ntype == "选项":
+            rec["choice_text"] = ""
+            rec["require"] = []              # 出现条件：需先选过的选项编号列表
+            rec["btn_text"] = ""             # 选项按钮显示文字（空＝显示编号）
+        if ntype == "开幕":
+            rec["open_stage"] = {"images": []}   # 开始界面的图片布局
+        self.nodes[nid] = rec
+        self._changed()
+        return nid
+
+    def remove_node(self, nid):
+        if self.nodes.get(nid, {}).get("type") == "开幕":
+            return False                                   # 开幕不可删除
+        self.edges = [e for e in self.edges if nid not in e]
+        self.nodes.pop(nid, None)
+        self._changed()
+        return True
+
+    # -- 人物表（设计文档 4.8） ----------------------------------------------
+    def add_character(self, name):
+        name = (name or "").strip()
+        if not name or name == NARRATOR:
+            return None
+        if any(c["name"] == name for c in self.characters):
+            return None
+        color = SPEAKER_COLORS[len(self.characters) % len(SPEAKER_COLORS)]
+        self.characters.append({"name": name, "color": color})
+        self._changed()
+        return name
+
+    def remove_character(self, name):
+        self.characters = [c for c in self.characters if c["name"] != name]
+        self._changed()
+
+    def character_color(self, name):
+        if name == NARRATOR:
+            return "#969CA4"
+        for c in self.characters:
+            if c["name"] == name:
+                return c["color"]
+        return "#969CA4"          # 已删除的人物退回灰色，段落文字仍保留
+
+    def character_refs(self, name):
+        refs = []
+        for nid, n in self.nodes.items():
+            for seg in n.get("segments", []):
+                if seg.get("char") == name:
+                    refs.append(n["label"])
+                    break
+        return refs
+
+    # -- 规则引擎（设计文档 4.3.1 / 5.1-A5） -------------------------------
+    def can_connect(self, src_id, dst_id):
+        if src_id == dst_id:
+            return False, "不能连到自己。"
+        s = self.nodes.get(src_id); d = self.nodes.get(dst_id)
+        if not s or not d:
+            return False, "目标不存在。"
+        st, dt = s["type"], d["type"]
+        if dt == "开幕":
+            return False, "开幕是唯一起点，只能连出，不能被连入。"
+        if dt not in OUT_TARGETS[st]:
+            return False, f"{st}无法连向{dt}。"
+        if st == "开幕" and self.out_degree(src_id) >= 1:
+            return False, "开幕只能连出一条线。"
+        if st == "事件" and dt != "选项":
+            # 用户规则：事件除选项外只能连一根线（分支全部走选项）
+            if any(e[0] == src_id and self.nodes[e[1]]["type"] != "选项" for e in self.edges):
+                return False, "事件除了连向选项，只能有一条普通出线。"
+        if (src_id, dst_id) in self.edges:
+            return False, "这两个方块已经连过了。"
+        return True, ""
+
+    def out_degree(self, nid):
+        return sum(1 for e in self.edges if e[0] == nid)
+
+    def connect(self, src_id, dst_id):
+        ok, msg = self.can_connect(src_id, dst_id)
+        if ok:
+            self.edges.append((src_id, dst_id))
+            self._changed()
+        return ok, msg
+
+    def disconnect(self, src_id, dst_id):
+        if (src_id, dst_id) in self.edges:
+            self.edges.remove((src_id, dst_id))
+            self._changed()
+            return True
+        return False
+
+    def _changed(self):
+        for cb in self.on_change:
+            cb()
+
+    # -- 序列化（设计文档 7.3 要点式结构） ---------------------------------
+    def to_dict(self):
+        nodes = []
+        for nid, n in self.nodes.items():
+            rec = {"id": nid, "type": n["type"], "x": n["x"], "y": n["y"],
+                   "label": n["label"], "segments": json.loads(json.dumps(n.get("segments", [])))}
+            if n["type"] in ("事件", "结局"):
+                rec["event_props"] = dict(n.get("event_props") or {"bg": "", "blur": False, "click": "", "bgm": ""})
+            if n["type"] == "选项":
+                rec["choice_text"] = n.get("choice_text", "")
+                rec["require"] = list(n.get("require") or [])
+                rec["btn_text"] = n.get("btn_text", "")
+            if n["type"] == "开幕":
+                rec["open_stage"] = json.loads(json.dumps(n.get("open_stage") or {"images": []}))
+            nodes.append(rec)
+        return {
+            "meta": {"app": "可塑性记忆", "version": APP_VERSION},
+            "skin": dict(self.skin),
+            "characters": [dict(c) for c in self.characters],
+            "nodes": nodes,
+            "edges": [{"from": a, "to": b} for a, b in self.edges],
+        }
+
+    def load_dict(self, data):
+        """载入工程：先在全新的模型上完整解析，全部成功才替换当前数据。
+
+        失败会抛异常而 self 保持原样——不会留下「读了一半」的半截模型。
+        返回载入时被现行连线规则拦下的边 [(from, to), ...]，供老工程升级提示。
+        """
+        fresh = GraphModel()
+        dropped = fresh._load_dict_inplace(data)
+        self.nodes = fresh.nodes
+        self.edges = fresh.edges
+        self.characters = fresh.characters
+        self.skin = fresh.skin
+        self._seq = fresh._seq
+        self._type_serial = fresh._type_serial
+        self._changed()
+        return dropped
+
+    def _load_dict_inplace(self, data):
+        if not isinstance(data, dict):
+            raise ValueError("工程文件顶层不是 JSON 对象")
+        self.nodes.clear(); self.edges.clear(); self._type_serial.clear(); self._seq = 0
+        self.characters = [dict(c) for c in data.get("characters", [])]
+        sk = data.get("skin") or {}
+        self.skin = {"dialog": sk.get("dialog", "SAKURA"), "choice": sk.get("choice", "SAKURA")}
+        for nd in data.get("nodes", []):
+            nid = nd["id"]
+            self._seq = max(self._seq, int(nid[1:]) if nid[1:].isdigit() else 0)
+            rec = {"type": nd["type"], "x": float(nd["x"]),
+                   "y": float(nd["y"]), "label": nd.get("label", nd["type"]),
+                   "segments": [dict(s) for s in nd.get("segments", [])]}
+            if nd["type"] in ("事件", "结局"):
+                rec["event_props"] = dict(nd.get("event_props") or {"bg": "", "blur": False, "click": "", "bgm": ""})
+            if nd["type"] == "选项":
+                rec["choice_text"] = nd.get("choice_text", "")
+                rec["require"] = list(nd.get("require") or [])
+                rec["btn_text"] = nd.get("btn_text", "")
+            if nd["type"] == "开幕":
+                rec["open_stage"] = json.loads(json.dumps(nd.get("open_stage") or {"images": []}))
+            self.nodes[nid] = rec
+            m = NODE_META[nd["type"]]
+            if nd["type"] != "开幕":
+                # 从 label 尾部（如 E01 / END01 / R01）恢复类型序号，避免新方块撞名
+                tail = str(rec["label"]).rsplit(" ", 1)[-1]
+                body = tail[len(m["prefix"]):]
+                sn = int(body) if tail.startswith(m["prefix"]) and body.isdigit() else 0
+                self._type_serial[nd["type"]] = max(self._type_serial.get(nd["type"], 0), sn)
+        dropped = []
+        for ed in data.get("edges", []):
+            a, b = ed["from"], ed["to"]
+            if a in self.nodes and b in self.nodes:
+                ok, _ = self.can_connect(a, b)
+                if ok:
+                    self.edges.append((a, b))
+                else:
+                    dropped.append((a, b))
+        self._changed()
+        return dropped
+
+    @staticmethod
+    def ensure_opening(model):
+        if not any(n["type"] == "开幕" for n in model.nodes.values()):
+            model.add_node("开幕", 0, 0, node_id="start", label="开幕")
+
+
+def out_targets(model, nid):
+    return [b for a, b in model.edges if a == nid]
+
+
+def in_degree(model, nid):
+    return sum(1 for e in model.edges if e[1] == nid)
+
+
+def node_tag(model, nid):
+    """方块编号（选项出现条件与游玩历史用的就是它，如 O3f9）。
+
+    稳定短码＝类型前缀 + nid 哈希：同一 nid 永远同码（存档/require 可靠），
+    同名 label 的两个选项编号天然不同（旧版用 label 派生会撞号，导致
+    出现条件永远成立的 bug）。
+    """
+    n = model.nodes[nid]
+    prefix = NODE_META[n["type"]]["prefix"] if n["type"] in NODE_META else "X"
+    h = hashlib.blake2b(str(nid).encode("utf-8"), digest_size=2).hexdigest()
+    return f"{prefix}{h}"
+
+
+def node_tag_aliases(model, nid):
+    """该节点的全部可匹配编号：新短码 + 旧 label 派生码（向后兼容）。
+
+    旧工程的 require 里存的是 label 派生编号（如「第一回合」）；choice_visible
+    对历史记录匹配任一别名即算选过——老存档/老条件不失效。
+    """
+    n = model.nodes[nid]
+    tags = {node_tag(model, nid)}
+    legacy = n["label"].replace(n["type"], "").strip() or n["label"]
+    if legacy:
+        tags.add(legacy)
+    return tags
+
+
+def choice_group(model, nid):
+    """事件 nid 的同级选项组：出边目标里的全部选项，按编号排序。"""
+    outs = out_targets(model, nid)
+    chs = [b for b in outs if model.nodes[b]["type"] == "选项"]
+    chs.sort(key=lambda b: model.nodes[b]["label"])
+    straight = [b for b in outs if model.nodes[b]["type"] != "选项"]
+    return chs, straight
+
+
+def choice_visible(model, nid, history):
+    """出现条件：所需编号对应选项先前都被选过，该选项才出现。
+
+    require 里每个编号按「该编号所指选项的任一别名（新短码/旧 label 码）
+    命中历史」判定——兼容旧工程数据；同名选项因新短码不同而不再互相冒充。
+    """
+    req = model.nodes[nid].get("require") or []
+    return all(_req_met(model, r, history) for r in req)
+
+
+def _req_met(model, req_tag, history):
+    """单个条件编号是否被满足。
+
+    规则（同名选项防冒充 + 旧数据兼容兼得）：
+    · req_tag 是某选项的新短码 → 该选项任一编号在历史即算选过；
+    · req_tag 是旧 label 派生码 → 仅当没有其它选项共享同名旧码时
+      （无歧义）才按别名命中算；同名歧义下必须用新短码精确匹配
+      （旧码本身分不清同名选项，兼容它就会复活旧 bug）。
+    """
+    if req_tag in history:
+        return True
+    # 新短码精确匹配：所指选项任一编号在历史
+    for other_id, other in model.nodes.items():
+        if other["type"] != "选项":
+            continue
+        als = node_tag_aliases(model, other_id)
+        if req_tag == node_tag(model, other_id):
+            return any(a in history for a in als)
+    # 旧 label 码：仅无歧义（唯一选项用这个旧码）时兼容
+    owners = [oid for oid, o in model.nodes.items()
+              if o["type"] == "选项" and req_tag in node_tag_aliases(model, oid)]
+    if len(owners) == 1:
+        als = node_tag_aliases(model, owners[0])
+        return any(a in history for a in als)
+    return False
+
+
+def sibling_options(model, nid):
+    """与 nid 同级的选项集合（含自己）：从同一事件连出的全部选项。
+
+    提问文本（choice_text）按此组共用，保存时同步整组——改一处即可。
+    """
+    parents = {a for a, b in model.edges if b == nid}
+    sibs = {nid}
+    for p in parents:
+        for s, t in model.edges:
+            if s == p and model.nodes[t]["type"] == "选项":
+                sibs.add(t)
+    return sorted(sibs)
+
+
+def resolve_bgm(model, nid, seg_index):
+    """段落背景音解析：段落显式设置优先，默认延续，兜底用事件级背景音。
+
+    返回 "keep"（延续当前）/ "none"（无音乐）/ BGM 文件名。
+    """
+    segs = model.nodes[nid].get("segments", [])
+    for i in range(seg_index, -1, -1):
+        v = segs[i].get("bgm", "continue")
+        if v != "continue":
+            return v if v else "none"
+    ep = model.nodes[nid].get("event_props") or {}
+    v = ep.get("bgm", "")
+    return v if v else "keep"
+
+
+def advance_target(model, nid, rng):
+    """从 nid 前进一步：选项直通其出线；乱数随机挑一个已连接事件。
+
+    返回 (下一节点 id 或 "__choices__" 或 None, 备注)。
+    """
+    outs = out_targets(model, nid)
+    t = model.nodes[nid]["type"]
+    if t == "选项":
+        return (outs[0] if outs else None), ""
+    if t == "乱数选择":
+        evs = [b for b in outs if model.nodes[b]["type"] == "事件"]
+        if not evs:
+            return None, "乱数选择没有连到任何事件"
+        return rng.choice(evs), ""
+    if t == "事件":
+        chs, straight = choice_group(model, nid)
+        if chs:
+            return "__choices__", ""
+        return (straight[0] if straight else None), ""
+    return None, ""
+
+
+def reachable_from(model, start):
+    """从 start 沿出边能走到的全部节点（含 start 自己）。"""
+    seen = set()
+    stack = [start]
+    while stack:
+        nid = stack.pop()
+        if nid in seen:
+            continue
+        seen.add(nid)
+        stack.extend(out_targets(model, nid))
+    return seen
+
+
+def nodes_reaching(model, targets):
+    """反向可达：所有能沿出边走到 targets 之一（含 targets 自己）的节点。"""
+    rev = {}
+    for a, b in model.edges:
+        rev.setdefault(b, []).append(a)
+    seen = set(targets)
+    stack = list(targets)
+    while stack:
+        nid = stack.pop()
+        for prev in rev.get(nid, ()):
+            if prev not in seen:
+                seen.add(prev)
+                stack.append(prev)
+    return seen
+
+
+def _in_cycle(nid, edges, allowed):
+    """只看 allowed 子图：nid 能否沿出边走回自己。"""
+    seen = set()
+    stack = list(edges.get(nid, ()))
+    while stack:
+        cur = stack.pop()
+        if cur == nid:
+            return True
+        if cur in seen or cur not in allowed:
+            continue
+        seen.add(cur)
+        stack.extend(edges.get(cur, ()))
+    return False
+
+
+def validate_game(model):
+    """创建游戏前的体检：错误必须清零才可玩，警告仅提示。"""
+    errors, warnings = [], []
+    starts = [nid for nid, n in model.nodes.items() if n["type"] == "开幕"]
+    if not starts:
+        errors.append("缺少开幕方块。")
+    elif not out_targets(model, starts[0]):
+        errors.append("开幕还没有连线，先从开幕拉一条线。")
+    ends = [nid for nid, n in model.nodes.items() if n["type"] == "结局"]
+    if not any(in_degree(model, e) > 0 for e in ends):
+        errors.append("没有任何结局被连接，连好至少一个结局才能创建游戏。")
+    for nid, n in model.nodes.items():
+        t, outs = n["type"], out_targets(model, nid)
+        if t == "事件":
+            chs, straight = choice_group(model, nid)
+            if chs and straight:
+                warnings.append(f"{n['label']} 同时连了选项与普通方块，游玩时只走选项。")
+            if not outs:
+                warnings.append(f"{n['label']} 是死路（没有出线）。")
+            elif not n.get("segments"):
+                warnings.append(f"{n['label']} 还没有写剧情文本。")
+        elif t == "选项":
+            if not (n.get("choice_text") or "").strip():
+                warnings.append(f"{n['label']} 没有选项文本。")
+            if not outs:
+                warnings.append(f"{n['label']} 选了之后没有去处。")
+        elif t == "乱数选择" and not outs:
+            errors.append(f"{n['label']} 没有连接任何事件。")
+        elif t == "结局":
+            if not in_degree(model, nid):
+                warnings.append(f"{n['label']} 没有被连接。")
+            elif not n.get("segments"):
+                warnings.append(f"{n['label']} 还没有写结局文本。")
+
+    # 全图：从开幕可达性 / 走不到结局的环 / 选项条件引用（警告为主；
+    # 唯一新增阻断：结局虽然连了线，却不在开幕这条线上）
+    if starts:
+        start = starts[0]
+        reach = reachable_from(model, start)
+        ends_set = set(ends)
+        to_end = nodes_reaching(model, ends_set) if ends_set else set()
+        if ends and not (reach & ends_set):
+            errors.append("从开幕出发走不到任何结局（结局连了线，但不在开幕这条线上）。")
+        for nid, n in model.nodes.items():
+            if nid not in reach:
+                warnings.append(f"{n['label']} 从开幕走不到（孤立内容，玩家看不到）。")
+        no_end = [nid for nid in reach
+                  if model.nodes[nid]["type"] != "结局" and nid not in to_end]
+        edges = {}
+        for a, b in model.edges:
+            edges.setdefault(a, []).append(b)
+        allowed = set(no_end)
+        cyc = [nid for nid in no_end if _in_cycle(nid, edges, allowed)]
+        if cyc:
+            names = "、".join(model.nodes[n]["label"] for n in cyc[:3])
+            more = f" 等 {len(cyc)} 个方块" if len(cyc) > 3 else ""
+            warnings.append(f"{names}{more} 绕成环且走不到任何结局，"
+                            "玩家会卡在环里出不来。")
+        tags = {node_tag(model, nid): nid for nid, n in model.nodes.items()
+                if n["type"] == "选项"}
+        for nid, n in model.nodes.items():
+            if n["type"] != "选项":
+                continue
+            for tag in n.get("require") or []:
+                dep = tags.get(tag)
+                if dep is None:
+                    warnings.append(
+                        f"{n['label']} 的出现条件引用了不存在的编号 {tag}，"
+                        "这个选项永远不会出现。")
+                elif dep not in reach:
+                    warnings.append(
+                        f"{n['label']} 的出现条件依赖「{model.nodes[dep]['label']}」，"
+                        "但它从开幕走不到。")
+    return errors, warnings
+
+
+def asset_refs(model, cat, name):
+    """扫描工程里所有引用 (素材类别, 文件名) 的位置，返回可读清单。
+
+    用于删除素材前的引用检查：命中越多，说明删掉后越会缺图/缺音。
+    """
+    if not model or not name:
+        return []
+    refs = []
+
+    def note(label, where):
+        refs.append(f"{label} · {where}")
+
+    for nid, n in model.nodes.items():
+        label = n.get("label") or nid
+        t = n.get("type")
+        if t in ("事件", "结局"):
+            ep = n.get("event_props") or {}
+            if cat == "bg" and ep.get("bg") == name:
+                note(label, "整段背景图")
+            if cat == "click" and ep.get("click") == name:
+                note(label, "整段点击音")
+            if cat == "bgm" and ep.get("bgm") == name:
+                note(label, "整段背景音")
+        stages = []
+        if t == "开幕":
+            stages.append(("开始界面", n.get("open_stage") or {}))
+        for i, seg in enumerate(n.get("segments") or [], 1):
+            if cat == "bgm" and seg.get("bgm") == name:
+                note(label, f"第{i}段背景音")
+            if cat == "voice" and seg.get("voice") == name:
+                note(label, f"第{i}段人物音")
+            stages.append((f"第{i}段", seg.get("stage") or {}))
+        for where, stage in stages:
+            for img in stage.get("images") or []:
+                if img.get("cat") == cat and img.get("asset") == name:
+                    note(label, f"{where}图片")
+                for mo in img.get("motions") or []:
+                    if cat in ("sfx", "click") and mo.get("sfx") == name:
+                        note(label, f"{where}运动音效")
+                    if (mo.get("kind") == "差分"
+                            and mo.get("replace") == name
+                            and (mo.get("cat") or img.get("cat")) == cat):
+                        note(label, f"{where}差分替换")
+    if cat == "item" and model.skin:
+        for slot, key in (("dialog", "对话框"), ("choice", "选项按钮")):
+            if model.skin.get(slot) == f"img:{name}":
+                refs.append(f"公用素材 · {key}皮肤")
+    return list(dict.fromkeys(refs))

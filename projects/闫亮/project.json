@@ -1,0 +1,281 @@
+{
+  "meta": {
+    "app": "可塑性记忆",
+    "version": "0.6"
+  },
+  "skin": {
+    "dialog": "night",
+    "choice": "night"
+  },
+  "characters": [
+    {
+      "name": "闫亮",
+      "color": "#FFB86B"
+    },
+    {
+      "name": "1960年萨尔图",
+      "color": "#FF5C5C"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "start",
+      "type": "开幕",
+      "x": -16.72962499999999,
+      "y": -13.691331521739126,
+      "label": "开幕",
+      "segments": [],
+      "open_stage": {
+        "images": [
+          {
+            "cat": "bg",
+            "asset": "大庆会战1960-封面.jpg",
+            "x": 800.0,
+            "y": 450.0,
+            "w": 1600.0,
+            "h": 900.0,
+            "rot": 0.0,
+            "opacity": 1.0,
+            "layer": "bg",
+            "motions": []
+          },
+          {
+            "cat": "char",
+            "asset": "军大衣.png",
+            "x": 1106.0880307063337,
+            "y": 543.374657470453,
+            "w": 960.0,
+            "h": 720.0,
+            "rot": 0.0,
+            "opacity": 1.0,
+            "layer": "char",
+            "motions": []
+          },
+          {
+            "cat": "button",
+            "asset": "",
+            "is_button": true,
+            "text": "开始",
+            "action": "start",
+            "x": 329.55974842767296,
+            "y": 600.2515723270441,
+            "w": 320.0,
+            "h": 84.0,
+            "rot": 0.0,
+            "opacity": 1.0,
+            "layer": "char",
+            "motions": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "n1",
+      "type": "事件",
+      "x": 260.0,
+      "y": -8.0,
+      "label": "事件 E01",
+      "segments": [
+        {
+          "char": "闫亮",
+          "text": "快来看我们小组制作的视频！",
+          "stage": {
+            "images": [
+              {
+                "cat": "bg",
+                "asset": "封面.jpg",
+                "x": 800.0,
+                "y": 450.0,
+                "w": 1600.0,
+                "h": 900.0,
+                "rot": 0.0,
+                "opacity": 1.0,
+                "layer": "bg",
+                "motions": []
+              },
+              {
+                "cat": "char",
+                "asset": "军大衣.png",
+                "x": 769.8113207547169,
+                "y": 545.0314465408804,
+                "w": 960.0,
+                "h": 720.0,
+                "rot": 0.0,
+                "opacity": 1.0,
+                "layer": "char",
+                "motions": []
+              }
+            ]
+          }
+        }
+      ],
+      "event_props": {
+        "bg": "",
+        "blur": false,
+        "click": "",
+        "bgm": ""
+      }
+    },
+    {
+      "id": "n2",
+      "type": "选项",
+      "x": 517.0480715624999,
+      "y": -95.22578593749998,
+      "label": "选项 O01",
+      "segments": [],
+      "choice_text": "要观看吗？",
+      "require": [],
+      "btn_text": "不看"
+    },
+    {
+      "id": "n4",
+      "type": "结局",
+      "x": 752.8286315625,
+      "y": -96.37024437499994,
+      "label": "结局 END01",
+      "segments": [
+        {
+          "char": "闫亮",
+          "text": "哼，不理你了！",
+          "stage": {
+            "images": [
+              {
+                "cat": "bg",
+                "asset": "封面.jpg",
+                "x": 800.0,
+                "y": 450.0,
+                "w": 1600.0,
+                "h": 900.0,
+                "rot": 0.0,
+                "opacity": 1.0,
+                "layer": "bg",
+                "motions": []
+              },
+              {
+                "cat": "char",
+                "asset": "军大衣.png",
+                "x": 784.9056603773583,
+                "y": 540.8805031446541,
+                "w": 960.0,
+                "h": 720.0,
+                "rot": 0.0,
+                "opacity": 1.0,
+                "layer": "char",
+                "motions": []
+              }
+            ]
+          }
+        }
+      ],
+      "event_props": {
+        "bg": "",
+        "blur": false,
+        "click": "",
+        "bgm": ""
+      }
+    },
+    {
+      "id": "n5",
+      "type": "选项",
+      "x": 518.9301543749997,
+      "y": 92.52243062499996,
+      "label": "选项 O03",
+      "segments": [],
+      "choice_text": "要观看吗？",
+      "require": [],
+      "btn_text": "要！"
+    },
+    {
+      "id": "n6",
+      "type": "结局",
+      "x": 986.2413206249994,
+      "y": 82.24423437499996,
+      "label": "结局 END02",
+      "segments": [
+        {
+          "char": "1960年萨尔图",
+          "text": "一场改变共和国能源命运的石油大会战，即将打响"
+        }
+      ],
+      "event_props": {
+        "bg": "",
+        "blur": false,
+        "click": "",
+        "bgm": ""
+      }
+    },
+    {
+      "id": "n7",
+      "type": "事件",
+      "x": 748.5408749999997,
+      "y": 86.21074999999996,
+      "label": "事件 E02",
+      "segments": [
+        {
+          "char": "闫亮",
+          "text": "嘻嘻！",
+          "stage": {
+            "images": [
+              {
+                "cat": "bg",
+                "asset": "封面.jpg",
+                "x": 800.0,
+                "y": 450.0,
+                "w": 1600.0,
+                "h": 900.0,
+                "rot": 0.0,
+                "opacity": 1.0,
+                "layer": "bg",
+                "motions": []
+              },
+              {
+                "cat": "char",
+                "asset": "军大衣.png",
+                "x": 734.5911949685534,
+                "y": 540.0,
+                "w": 960.0,
+                "h": 720.0,
+                "rot": 0.0,
+                "opacity": 1.0,
+                "layer": "char",
+                "motions": []
+              }
+            ]
+          }
+        }
+      ],
+      "event_props": {
+        "bg": "",
+        "blur": false,
+        "click": "",
+        "bgm": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "start",
+      "to": "n1"
+    },
+    {
+      "from": "n2",
+      "to": "n4"
+    },
+    {
+      "from": "n1",
+      "to": "n5"
+    },
+    {
+      "from": "n1",
+      "to": "n2"
+    },
+    {
+      "from": "n5",
+      "to": "n7"
+    },
+    {
+      "from": "n7",
+      "to": "n6"
+    }
+  ]
+}

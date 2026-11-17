@@ -1,0 +1,399 @@
+{
+  "meta": {
+    "app": "可塑性记忆",
+    "version": "0.3"
+  },
+  "skin": {
+    "dialog": "night",
+    "choice": "night"
+  },
+  "characters": [
+    {
+      "name": "小樱",
+      "color": "#FFB86B"
+    },
+    {
+      "name": "绫音",
+      "color": "#FF5C5C"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "start",
+      "type": "开幕",
+      "x": 0.0,
+      "y": 0.0,
+      "label": "开幕",
+      "segments": [],
+      "open_stage": {
+        "images": [
+          {
+            "cat": "bg",
+            "asset": "夜街.png",
+            "x": 800.0,
+            "y": 450.0,
+            "w": 1600.0,
+            "h": 900.0,
+            "rot": 0.0,
+            "opacity": 1.0,
+            "layer": "bg",
+            "motions": []
+          },
+          {
+            "cat": "bg",
+            "asset": "标题.png",
+            "x": 800.0,
+            "y": 450.0,
+            "w": 1600.0,
+            "h": 900.0,
+            "rot": 0.0,
+            "opacity": 1.0,
+            "layer": "bg",
+            "motions": [
+              {
+                "kind": "变化",
+                "dur": 1800,
+                "sfx": "",
+                "loop": true,
+                "to": {
+                  "x": 800,
+                  "y": 430,
+                  "w": 1600,
+                  "h": 900
+                }
+              }
+            ]
+          },
+          {
+            "cat": "button",
+            "asset": "",
+            "is_button": true,
+            "text": "开始游戏",
+            "action": "start",
+            "x": 800.0,
+            "y": 648.0,
+            "w": 320.0,
+            "h": 84.0,
+            "rot": 0.0,
+            "opacity": 1.0,
+            "layer": "char",
+            "motions": [
+              {
+                "kind": "变化",
+                "dur": 1200,
+                "sfx": "",
+                "loop": true,
+                "to": {
+                  "x": 800,
+                  "y": 634,
+                  "w": 320,
+                  "h": 84
+                }
+              }
+            ]
+          },
+          {
+            "cat": "button",
+            "asset": "",
+            "is_button": true,
+            "text": "读取存档",
+            "action": "load",
+            "x": 800.0,
+            "y": 752.0,
+            "w": 320.0,
+            "h": 84.0,
+            "rot": 0.0,
+            "opacity": 1.0,
+            "layer": "char",
+            "motions": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "n1",
+      "type": "事件",
+      "x": 360.0,
+      "y": 0.0,
+      "label": "事件 E01",
+      "segments": [
+        {
+          "char": "旁白",
+          "text": "放学后的商店街，路灯次第亮起。",
+          "bgm": "continue",
+          "text_speed": null,
+          "font_size": null,
+          "voice": "",
+          "stage": {
+            "images": [
+              {
+                "cat": "char",
+                "asset": "小樱.png",
+                "x": 460.0,
+                "y": 500.0,
+                "w": 360.0,
+                "h": 634.0,
+                "rot": 0.0,
+                "opacity": 1.0,
+                "layer": "char",
+                "motions": [
+                  {
+                    "kind": "变化",
+                    "dur": 900,
+                    "sfx": "",
+                    "to": {
+                      "x": 560,
+                      "y": 500,
+                      "w": 360,
+                      "h": 634,
+                      "rot": 0
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "char": "小樱",
+          "text": "「喂——你也还没回家吗？」",
+          "bgm": "continue",
+          "voice": "",
+          "stage": {
+            "images": [
+              {
+                "cat": "char",
+                "asset": "小樱.png",
+                "x": 560.0,
+                "y": 500.0,
+                "w": 360.0,
+                "h": 634.0,
+                "rot": 0.0,
+                "opacity": 1.0,
+                "layer": "char",
+                "motions": [
+                  {
+                    "kind": "差分",
+                    "dur": 600,
+                    "sfx": "",
+                    "replace": "小樱_笑.png",
+                    "cat": "char"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "event_props": {
+        "bg": "夜街.png",
+        "blur": false,
+        "click": "",
+        "bgm": ""
+      }
+    },
+    {
+      "id": "n2",
+      "type": "选项",
+      "x": 700.0,
+      "y": -140.0,
+      "label": "选项 O01",
+      "segments": [],
+      "choice_text": "要跟上去吗？",
+      "require": [],
+      "btn_text": "悄悄跟上去"
+    },
+    {
+      "id": "n3",
+      "type": "选项",
+      "x": 700.0,
+      "y": 60.0,
+      "label": "选项 O02",
+      "segments": [],
+      "choice_text": "",
+      "require": [],
+      "btn_text": "向她道别"
+    },
+    {
+      "id": "n4",
+      "type": "事件",
+      "x": 1060.0,
+      "y": -140.0,
+      "label": "事件 E02",
+      "segments": [
+        {
+          "char": "小樱",
+          "text": "「那……一起走吧，反正顺路。」",
+          "bgm": "continue",
+          "stage": {
+            "images": [
+              {
+                "cat": "char",
+                "asset": "小樱_笑.png",
+                "x": 800.0,
+                "y": 500.0,
+                "w": 360.0,
+                "h": 634.0,
+                "rot": 0.0,
+                "opacity": 1.0,
+                "layer": "char",
+                "motions": []
+              }
+            ]
+          }
+        }
+      ],
+      "event_props": {
+        "bg": "",
+        "blur": false,
+        "click": "",
+        "bgm": ""
+      }
+    },
+    {
+      "id": "n5",
+      "type": "结局",
+      "x": 1420.0,
+      "y": -140.0,
+      "label": "结局 END01",
+      "segments": [
+        {
+          "char": "旁白",
+          "text": "两个人的影子，被路灯拉得很长、很长。",
+          "bgm": "continue",
+          "stage": {
+            "images": [
+              {
+                "cat": "char",
+                "asset": "小樱_笑.png",
+                "x": 800.0,
+                "y": 500.0,
+                "w": 360.0,
+                "h": 634.0,
+                "rot": 0.0,
+                "opacity": 1.0,
+                "layer": "char",
+                "motions": [
+                  {
+                    "kind": "隐藏",
+                    "dur": 900,
+                    "sfx": "",
+                    "to_op": 0.0
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "event_props": {
+        "bg": "",
+        "blur": false,
+        "click": "",
+        "bgm": ""
+      }
+    },
+    {
+      "id": "n6",
+      "type": "乱数选择",
+      "x": 700.0,
+      "y": 300.0,
+      "label": "乱数选择 R01",
+      "segments": []
+    },
+    {
+      "id": "n7",
+      "type": "事件",
+      "x": 1060.0,
+      "y": 420.0,
+      "label": "事件 E03",
+      "segments": [
+        {
+          "char": "旁白",
+          "text": "转身时，绫音正站在街角看着你们。",
+          "bgm": "continue",
+          "stage": {
+            "images": [
+              {
+                "cat": "char",
+                "asset": "绫音.png",
+                "x": 640.0,
+                "y": 500.0,
+                "w": 360.0,
+                "h": 634.0,
+                "rot": 0.0,
+                "opacity": 1.0,
+                "layer": "char",
+                "motions": []
+              }
+            ]
+          }
+        }
+      ],
+      "event_props": {
+        "bg": "",
+        "blur": false,
+        "click": "",
+        "bgm": ""
+      }
+    },
+    {
+      "id": "n8",
+      "type": "结局",
+      "x": 1420.0,
+      "y": 420.0,
+      "label": "结局 END02",
+      "segments": [
+        {
+          "char": "旁白",
+          "text": "夜风很凉，今晚的回忆却很暖。",
+          "bgm": "continue"
+        }
+      ],
+      "event_props": {
+        "bg": "",
+        "blur": false,
+        "click": "",
+        "bgm": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "start",
+      "to": "n1"
+    },
+    {
+      "from": "n1",
+      "to": "n2"
+    },
+    {
+      "from": "n1",
+      "to": "n3"
+    },
+    {
+      "from": "n2",
+      "to": "n4"
+    },
+    {
+      "from": "n3",
+      "to": "n6"
+    },
+    {
+      "from": "n4",
+      "to": "n5"
+    },
+    {
+      "from": "n6",
+      "to": "n4"
+    },
+    {
+      "from": "n6",
+      "to": "n7"
+    },
+    {
+      "from": "n7",
+      "to": "n8"
+    }
+  ]
+}
