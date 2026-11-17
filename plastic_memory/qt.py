@@ -18,7 +18,7 @@ try:
         QGraphicsScene, QGraphicsSceneContextMenuEvent, QGraphicsSimpleTextItem,
         QGraphicsTextItem, QGraphicsView, QHBoxLayout, QInputDialog, QLabel,
         QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox,
-        QProgressDialog, QPushButton, QScrollArea, QSlider, QSpinBox, QSplitter,
+        QProgressBar, QProgressDialog, QPushButton, QScrollArea, QSlider, QSpinBox, QSplitter,
         QStackedWidget, QTabWidget, QTextEdit, QVBoxLayout, QWidget, QGraphicsOpacityEffect,
     )
     _HAS_QT = True

@@ -59,7 +59,6 @@ def load_settings():
 
 
 def save_settings(settings):
-    try:
-        save_json(paths.settings_file(), settings, backup=False)
-    except Exception:
-        pass
+    """保存设置；失败抛给调用方，避免界面把未落盘的设置当作成功。"""
+    save_json(paths.settings_file(), settings, backup=False)
+    return True

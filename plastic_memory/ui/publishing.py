@@ -5,7 +5,6 @@ from pathlib import Path
 from plastic_memory.constants import FONT_UI, SKIN_PRESETS, TEXT_MAIN
 from plastic_memory.core.graph import validate_game
 from plastic_memory.qt import (
-    QApplication,
     QCheckBox,
     QComboBox,
     QDesktopServices,
@@ -16,10 +15,14 @@ from plastic_memory.qt import (
     QHBoxLayout,
     QLabel,
     QMessageBox,
+    QObject,
+    QProgressBar,
     QPushButton,
+    QThread,
     QUrl,
     QVBoxLayout,
-    Qt,
+    Signal,
+    Slot,
 )
 from plastic_memory.services.project_io import (
     _package_dir_name,
@@ -28,12 +31,43 @@ from plastic_memory.services.project_io import (
 )
 
 
+class _ExportWorker(QObject):
+    progress = Signal(int, str)
+    succeeded = Signal(str)
+    failed = Signal(str)
+    finished = Signal()
+
+    def __init__(self, project_path, data, dest, player_exe):
+        super().__init__()
+        self.project_path = project_path
+        self.data = data
+        self.dest = dest
+        self.player_exe = player_exe
+
+    @Slot()
+    def run(self):
+        try:
+            out = export_playable_package(
+                self.project_path, self.data, self.dest,
+                player_exe=self.player_exe, overwrite=True,
+                progress=self.progress.emit)
+            self.succeeded.emit(str(out))
+        except Exception as exc:
+            self.failed.emit(f"{type(exc).__name__}：{exc}")
+        finally:
+            self.finished.emit()
+
+
 class GameBuildDialog(QDialog):
     """创建游戏：体检 → 试玩 / 换公用皮肤 / 导出可玩包。"""
 
     def __init__(self, parent, editor):
         super().__init__(parent)
         self.editor = editor
+        self._export_thread = None
+        self._export_worker = None
+        self._export_result = None
+        self._export_error = ""
         self.setWindowTitle("创建游戏")
         self.setMinimumWidth(460)
         lay = QVBoxLayout(self)
@@ -120,21 +154,28 @@ class GameBuildDialog(QDialog):
 
         btns = QHBoxLayout()
         if not errors:
-            b_play = QPushButton("▶ 试玩这部回忆")
-            b_play.setObjectName("btnPrimary")
-            b_play.clicked.connect(self._playtest)
-            b_export = QPushButton("导出可玩包…")
-            b_export.setObjectName("btnGhost")
-            b_export.setToolTip("生成一个只含工程、素材和播放器的文件夹")
-            b_export.clicked.connect(self._export)
-            btns.addWidget(b_play)
-            btns.addWidget(b_export)
-        b_close = QPushButton("关闭")
-        b_close.setObjectName("btnGhost")
-        b_close.clicked.connect(self.reject)
+            self._b_play = QPushButton("▶ 试玩这部回忆")
+            self._b_play.setObjectName("btnPrimary")
+            self._b_play.clicked.connect(self._playtest)
+            self._b_export = QPushButton("导出可玩包…")
+            self._b_export.setObjectName("btnGhost")
+            self._b_export.setToolTip("生成一个只含工程、素材和播放器的文件夹")
+            self._b_export.clicked.connect(self._export)
+            btns.addWidget(self._b_play)
+            btns.addWidget(self._b_export)
+        self._b_close = QPushButton("关闭")
+        self._b_close.setObjectName("btnGhost")
+        self._b_close.clicked.connect(self.reject)
         btns.addStretch(1)
-        btns.addWidget(b_close)
+        btns.addWidget(self._b_close)
         lay.addLayout(btns)
+        self._export_status = QLabel("")
+        self._export_status.setWordWrap(True)
+        self._export_status.hide()
+        self._export_progress = QProgressBar()
+        self._export_progress.hide()
+        lay.addWidget(self._export_status)
+        lay.addWidget(self._export_progress)
 
     def _commit_skin(self):
         """把皮肤选择写回工程并保存；存不上返回 False。"""
@@ -150,7 +191,7 @@ class GameBuildDialog(QDialog):
         self.editor.shell.open_player(self.editor.project_path)
 
     def _export(self):
-        if self._errors or not self._commit_skin():
+        if self._export_thread is not None or self._errors or not self._commit_skin():
             return
         dest = QFileDialog.getExistingDirectory(
             self, "选择导出位置（会在里面新建可玩包文件夹）",
@@ -162,25 +203,75 @@ class GameBuildDialog(QDialog):
         if target.exists():
             ret = QMessageBox.question(
                 self, "已存在同名导出包",
-                f"{target.name} 已经存在。\n继续会用新导出的内容替换它（旧包移入回收站）。",
+                f"{target.name} 已经存在。\n新包完成后再替换旧包；旧包会移入回收站，"
+                "回收站不可用时保留备份。",
                 QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
             if ret != QMessageBox.Yes:
                 return
-        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
-        QApplication.processEvents()
-        try:
-            out = export_playable_package(
-                self.editor.project_path, self.editor.model, dest,
-                player_exe=(self._player_exe if with_player else None),
-                overwrite=True)
-        except Exception as exc:
-            QApplication.restoreOverrideCursor()
+        self._begin_export(dest, with_player)
+
+    def _begin_export(self, dest, with_player):
+        if self._export_thread is not None:
+            return
+        # 在界面线程捕获数据；后台任务不读取可变模型或接触界面控件。
+        data = self.editor.model.to_dict()
+        self._export_result = None
+        self._export_error = ""
+        self._export_with_player = with_player
+        self._set_export_busy(True)
+        self._export_progress.setValue(0)
+        self._export_status.setText("正在准备导出……")
+        thread = QThread(self)
+        worker = _ExportWorker(
+            self.editor.project_path, data, dest,
+            self._player_exe if with_player else None)
+        worker.moveToThread(thread)
+        thread.started.connect(worker.run)
+        worker.progress.connect(self._export_step)
+        worker.succeeded.connect(self._export_succeeded)
+        worker.failed.connect(self._export_failed)
+        worker.finished.connect(thread.quit)
+        worker.finished.connect(worker.deleteLater)
+        thread.finished.connect(thread.deleteLater)
+        thread.finished.connect(self._export_finished)
+        self._export_thread, self._export_worker = thread, worker
+        thread.start()
+
+    def _set_export_busy(self, busy):
+        for widget in (self._b_play, self._b_export, self._b_close,
+                       self._cb_dlg, self._cb_choice):
+            widget.setEnabled(not busy)
+        self._ck_player.setEnabled(not busy and self._player_exe is not None)
+        self._export_status.show()
+        self._export_progress.setVisible(busy)
+
+    @Slot(int, str)
+    def _export_step(self, value, text):
+        self._export_progress.setValue(value)
+        self._export_status.setText(text)
+
+    @Slot(str)
+    def _export_succeeded(self, out):
+        self._export_result = Path(out)
+
+    @Slot(str)
+    def _export_failed(self, message):
+        self._export_error = message
+
+    def _export_finished(self):
+        self._export_thread = None
+        self._export_worker = None
+        self._set_export_busy(False)
+        if self._export_error:
+            self._export_status.setText("导出失败，可重试。")
             QMessageBox.critical(
                 self, "导出失败",
-                f"没有导出成功：\n{type(exc).__name__}：{exc}\n\n"
+                f"没有导出成功：\n{self._export_error}\n\n"
                 "可以检查目标文件夹是否被占用、磁盘空间是否足够。")
             return
-        QApplication.restoreOverrideCursor()
+        self._show_export_complete(self._export_result, self._export_with_player)
+
+    def _show_export_complete(self, out, with_player):
         box = QMessageBox(self)
         box.setWindowTitle("导出完成")
         box.setText(f"已导出到：\n{out}")
@@ -197,3 +288,14 @@ class GameBuildDialog(QDialog):
         box.exec()
         if box.clickedButton() is b_open:
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(out)))
+
+    def reject(self):
+        if self._export_thread is not None:
+            return
+        super().reject()
+
+    def closeEvent(self, event):
+        if self._export_thread is not None:
+            event.ignore()
+            return
+        super().closeEvent(event)

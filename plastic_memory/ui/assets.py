@@ -217,10 +217,9 @@ class ImportDialog(QDialog):
         for name in names:
             it = QListWidgetItem(name)
             if is_img:
-                pm = self.assets.pixmap(cat, name)
+                pm = self.assets.thumbnail(cat, name, side=48)
                 if pm is not None:
-                    it.setIcon(QIcon(pm.scaled(48, 48, Qt.AspectRatioMode.KeepAspectRatio,
-                                               Qt.TransformationMode.SmoothTransformation)))
+                    it.setIcon(QIcon(pm))
             self._list.addItem(it)
         if not names:
             hint = ("这里还空着——把音频文件拖进来"

@@ -488,8 +488,19 @@ class DirectorDialog(QDialog):
                 "适合先用现有素材排一版能玩的。")
 
     def _mode_changed(self, _idx):
-        self.settings["director_asset_mode"] = self._mode.currentData()
-        save_settings(self.settings)
+        pending = dict(self.settings, director_asset_mode=self._mode.currentData())
+        try:
+            save_settings(pending)
+        except Exception as exc:
+            self._mode.blockSignals(True)
+            try:
+                self._mode.setCurrentIndex(max(
+                    0, self._mode.findData(self.settings.get("director_asset_mode", "imported"))))
+            finally:
+                self._mode.blockSignals(False)
+            QMessageBox.warning(self, "设置没有保存", f"素材来源设置没有写进去：{exc}")
+        else:
+            self.settings.update(pending)
         self._sync_mode_note()
 
     # -- 载入 / 生成 --------------------------------------------------------

@@ -24,7 +24,6 @@ from plastic_memory.core.graph import (
     choice_group,
     choice_visible,
     node_tag,
-    node_tag_aliases,
     out_targets,
     resolve_bgm,
     validate_game,
@@ -1370,10 +1369,8 @@ class PlayerPage(QWidget):
             self._choice_items.append(btn)
 
     def _choose(self, opt_nid):
-        # 历史记录存该选项的全部编号（新短码+旧label码）：
-        # 任何 require 写法（新旧）都能命中，且同名选项不再互相冒充
-        for t in node_tag_aliases(self.model, opt_nid):
-            self._history.add(t)
+        # 新记录只写唯一编号；旧存档的别名由条件解析按唯一归属兼容。
+        self._history.add(node_tag(self.model, opt_nid))
         # 选项点击音：选中选项本身播一次（推进不再重复）
         node = self.model.nodes.get(self._node) or {}
         ep = node.get("event_props") or default_event_props()

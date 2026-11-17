@@ -4,6 +4,8 @@ from pathlib import Path
 import os
 import shutil
 import sys
+import tempfile
+import uuid
 
 from plastic_memory import paths
 from plastic_memory.services.storage import save_json
@@ -70,8 +72,11 @@ def _playable_readme(name, has_player):
 
 
 def export_playable_package(project_path, model, dest_dir, *,
-                            player_exe=None, overwrite=False):
-    """把工程导出成可玩包，返回包目录；失败会清掉半成品再抛异常。
+                            player_exe=None, overwrite=False, progress=None):
+    """先构建新包再替换旧包，替换失败回滚；返回包目录。
+
+    model 可为 GraphModel 或已捕获的工程字典。progress 接收 (百分比, 提示)。
+    旧包只在新包就位后尝试移入回收站，失败则保留 .previous 备份。
 
     <名字>_可玩包/
         启动游戏.bat        （有播放器时）
@@ -82,39 +87,62 @@ def export_playable_package(project_path, model, dest_dir, *,
         play/game.exe       （可选：同源播放器）
         play/_internal/...  （PyInstaller 单目录形态）
     """
-    project_path = Path(project_path)
-    dest_dir = Path(dest_dir)
+    project_path = Path(project_path).resolve()
+    dest_dir = Path(dest_dir).resolve()
     name = _package_dir_name(project_path)
     final = dest_dir / f"{name}_可玩包"
-    if final.exists():
-        if not overwrite:
-            raise FileExistsError(str(final))
-        if not send_folder_to_recycle(final):
-            shutil.rmtree(final)
+    if final.exists() and not overwrite:
+        raise FileExistsError(str(final))
+    if project_path.is_relative_to(final.resolve()):
+        raise ValueError("导出目标不能包含当前工程，请换一个导出位置。")
+    assets_src = project_path.parent / "assets"
+    player_exe = Path(player_exe).resolve() if player_exe is not None else None
+    internal = player_exe.parent / "_internal" if player_exe is not None else None
+    for source in (assets_src, internal):
+        if source is not None and dest_dir.is_relative_to(source):
+            raise ValueError("不能导出到正在复制的素材或播放器目录内。")
+    if player_exe is not None and player_exe.is_relative_to(final.resolve()):
+        raise ValueError("导出目标不能包含正在使用的播放器。")
+    data = model if isinstance(model, dict) else model.to_dict()
     dest_dir.mkdir(parents=True, exist_ok=True)
-    tmp = dest_dir / f"{name}_可玩包.building"
-    if tmp.exists():
-        shutil.rmtree(tmp, ignore_errors=True)
-    tmp.mkdir(parents=True)
+    tmp = Path(tempfile.mkdtemp(prefix=f"{name}_可玩包-", suffix=".building", dir=dest_dir))
+    previous = None
+
+    def report(value, message):
+        if progress is not None:
+            progress(value, message)
+
     try:
+        report(0, "正在准备导出……")
+        total = sum(1 for source in (assets_src, internal)
+                    if source is not None and source.is_dir()
+                    for path in source.rglob("*") if path.is_file())
+        total += int(player_exe is not None)
+        copied = 0
+
+        def copy_file(source, destination):
+            nonlocal copied
+            report(5 + int(85 * copied / max(1, total)),
+                   f"正在复制：{Path(source).name}")
+            result = shutil.copy2(source, destination)
+            copied += 1
+            return result
+
         game = tmp / "game"
         game.mkdir()
-        save_json(game / "project.json", model.to_dict(), backup=False)
-        assets_src = project_path.parent / "assets"
+        save_json(game / "project.json", data, backup=False)
         if assets_src.is_dir():
-            shutil.copytree(assets_src, game / "assets")
+            shutil.copytree(assets_src, game / "assets", copy_function=copy_file)
         else:
             (game / "assets").mkdir()
         (game / "saves").mkdir()
 
         if player_exe is not None:
-            player_exe = Path(player_exe)
             play = tmp / "play"
             play.mkdir()
-            shutil.copy2(player_exe, play / "game.exe")
-            internal = player_exe.parent / "_internal"
+            copy_file(player_exe, play / "game.exe")
             if internal.is_dir():
-                shutil.copytree(internal, play / "_internal")
+                shutil.copytree(internal, play / "_internal", copy_function=copy_file)
 
         (tmp / "玩法说明.txt").write_text(
             _playable_readme(name, player_exe is not None), "utf-8-sig")
@@ -124,10 +152,34 @@ def export_playable_package(project_path, model, dest_dir, *,
                 "cd /d \"%~dp0\"\r\n"
                 "start \"\" \"play\\game.exe\" --play \"game\\project.json\"\r\n",
                 "ascii")
-        os.replace(tmp, final)
+        report(95, "新包已构建，正在完成导出……")
+        if final.exists():
+            if not overwrite:
+                raise FileExistsError(str(final))
+            previous = dest_dir / f"{name}_可玩包-{uuid.uuid4().hex}.previous"
+            os.replace(final, previous)
+        try:
+            os.replace(tmp, final)
+        except Exception:
+            if previous is not None:
+                try:
+                    os.replace(previous, final)
+                except OSError as exc:
+                    raise RuntimeError(f"替换失败，旧包仍保留在：{previous}；恢复失败：{exc}") from exc
+            raise
     except Exception:
+        # tmp 由 mkdtemp 在明确的导出目录内创建，仅清理本次半成品。
         shutil.rmtree(tmp, ignore_errors=True)
         raise
+    message = "导出完成"
+    if previous is not None:
+        try:
+            recycled = send_folder_to_recycle(previous)
+        except Exception:
+            recycled = False
+        if not recycled:
+            message = f"旧包已保留在：{previous}"
+    report(100, message)
     return final
 
 
@@ -155,7 +207,8 @@ def send_to_recycle(path: Path) -> bool:
         op.wFunc = 3                                        # FO_DELETE
         op.pFrom = str(path) + "\x00"                       # 需双 null 结尾
         op.fFlags = 0x40 | 0x10 | 0x4 | 0x400               # ALLOWUNDO|NOCONFIRM|SILENT|NOERRORUI
-        return ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op)) == 0
+        result = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
+        return result == 0 and not op.fAnyOperationsAborted
     except Exception:
         return False
 

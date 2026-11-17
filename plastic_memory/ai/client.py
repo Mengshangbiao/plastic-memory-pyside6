@@ -264,11 +264,13 @@ def generate_images(settings, prompt, size="1664x928", n=1, seed=None,
     if task_id:
         task_url = base + conf.get("task_path", "/tasks/{task_id}").format(
             task_id=task_id)
+        task_request = urllib.request.Request(
+            task_url, headers={"Authorization": headers["Authorization"]})
         deadline = time.time() + timeout
         while time.time() < deadline:
             time.sleep(max(0.2, float(poll_s)))
             try:
-                with urllib.request.urlopen(task_url, timeout=30) as resp:
+                with urllib.request.urlopen(task_request, timeout=30) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
             except urllib.error.HTTPError as exc:
                 raise RuntimeError(f"查询画师任务失败（{exc.code}），稍后再试。")

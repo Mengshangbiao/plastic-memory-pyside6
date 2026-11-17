@@ -17,6 +17,7 @@ from plastic_memory.qt import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QMessageBox,
     QPushButton,
     QSlider,
     QTabWidget,
@@ -281,7 +282,8 @@ class SettingsDialog(QDialog):
                 "keys": keys,
             }
         writer = roles["writer"]
-        self.settings.update({
+        pending = dict(self.settings)
+        pending.update({
             "vol_game": self._vol_game.value(),
             "vol_voice": self._vol_voice.value(),
             "vol_bgm": self._vol_bgm.value(),
@@ -296,8 +298,16 @@ class SettingsDialog(QDialog):
         })
         # 各通道 Key 分字段落盘，切回来不用重填
         for _name, _conf in AI_PROVIDERS.items():
-            self.settings[_conf["key_field"]] = writer["keys"].get(_name, "")
-        save_settings(self.settings)
+            pending[_conf["key_field"]] = writer["keys"].get(_name, "")
+        try:
+            save_settings(pending)
+        except Exception as exc:
+            QMessageBox.warning(
+                self, "设置没有保存",
+                f"设置文件没有写进去：{type(exc).__name__}：{exc}\n"
+                "输入内容仍保留在窗口中，检查磁盘空间或写入权限后可以重试。")
+            return
+        self.settings.update(pending)
         win = self.window()
         if hasattr(win, "audio") and win.audio is not None:
             win.audio.apply_volumes()

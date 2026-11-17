@@ -239,29 +239,33 @@ def in_degree(model, nid):
 
 
 def node_tag(model, nid):
-    """方块编号（选项出现条件与游玩历史用的就是它，如 O3f9）。
-
-    稳定短码＝类型前缀 + nid 哈希：同一 nid 永远同码（存档/require 可靠），
-    同名 label 的两个选项编号天然不同（旧版用 label 派生会撞号，导致
-    出现条件永远成立的 bug）。
-    """
+    """以完整节点 ID 生成稳定编号，避免短哈希碰撞或同名选项混淆。"""
     n = model.nodes[nid]
     prefix = NODE_META[n["type"]]["prefix"] if n["type"] in NODE_META else "X"
-    h = hashlib.blake2b(str(nid).encode("utf-8"), digest_size=2).hexdigest()
-    return f"{prefix}{h}"
+    return f"{prefix}:{nid}"
 
 
 def node_tag_aliases(model, nid):
-    """该节点的全部可匹配编号：新短码 + 旧 label 派生码（向后兼容）。
-
-    旧工程的 require 里存的是 label 派生编号（如「第一回合」）；choice_visible
-    对历史记录匹配任一别名即算选过——老存档/老条件不失效。
-    """
+    """当前编号、旧 16 位哈希及旧名称编号；旧编号须先检查归属是否唯一。"""
     n = model.nodes[nid]
-    tags = {node_tag(model, nid)}
+    prefix = NODE_META.get(n["type"], {}).get("prefix", "X")
+    old_hash = hashlib.blake2b(str(nid).encode("utf-8"), digest_size=2).hexdigest()
+    tags = {node_tag(model, nid), f"{prefix}{old_hash}"}
     legacy = n["label"].replace(n["type"], "").strip() or n["label"]
     if legacy:
         tags.add(legacy)
+    return tags
+
+
+def choice_tag_index(model):
+    """编号到选项 ID 集合的索引；保留旧编号的歧义，当前完整编号优先。"""
+    options = [nid for nid, n in model.nodes.items() if n["type"] == "选项"]
+    tags = {}
+    for nid in options:
+        for tag in node_tag_aliases(model, nid):
+            tags.setdefault(tag, set()).add(nid)
+    for nid in options:
+        tags[node_tag(model, nid)] = {nid}
     return tags
 
 
@@ -275,40 +279,23 @@ def choice_group(model, nid):
 
 
 def choice_visible(model, nid, history):
-    """出现条件：所需编号对应选项先前都被选过，该选项才出现。
-
-    require 里每个编号按「该编号所指选项的任一别名（新短码/旧 label 码）
-    命中历史」判定——兼容旧工程数据；同名选项因新短码不同而不再互相冒充。
-    """
+    """全部条件对应的选项都选过才出现；有歧义的旧编号不能用来解锁。"""
     req = model.nodes[nid].get("require") or []
-    return all(_req_met(model, r, history) for r in req)
-
-
-def _req_met(model, req_tag, history):
-    """单个条件编号是否被满足。
-
-    规则（同名选项防冒充 + 旧数据兼容兼得）：
-    · req_tag 是某选项的新短码 → 该选项任一编号在历史即算选过；
-    · req_tag 是旧 label 派生码 → 仅当没有其它选项共享同名旧码时
-      （无歧义）才按别名命中算；同名歧义下必须用新短码精确匹配
-      （旧码本身分不清同名选项，兼容它就会复活旧 bug）。
-    """
-    if req_tag in history:
+    if not req:
         return True
-    # 新短码精确匹配：所指选项任一编号在历史
-    for other_id, other in model.nodes.items():
-        if other["type"] != "选项":
-            continue
-        als = node_tag_aliases(model, other_id)
-        if req_tag == node_tag(model, other_id):
-            return any(a in history for a in als)
-    # 旧 label 码：仅无歧义（唯一选项用这个旧码）时兼容
-    owners = [oid for oid, o in model.nodes.items()
-              if o["type"] == "选项" and req_tag in node_tag_aliases(model, oid)]
-    if len(owners) == 1:
-        als = node_tag_aliases(model, owners[0])
-        return any(a in history for a in als)
-    return False
+    tags = choice_tag_index(model)
+    return all(_req_met(model, r, history, tags) for r in req)
+
+
+def _req_met(model, req_tag, history, tags=None):
+    """条件与历史中的旧编号都必须唯一指向同一个选项。"""
+    tags = choice_tag_index(model) if tags is None else tags
+    owners = tags.get(req_tag, set())
+    if len(owners) != 1:
+        return False
+    nid = next(iter(owners))
+    return any(tag in history and tags.get(tag) == {nid}
+               for tag in node_tag_aliases(model, nid))
 
 
 def sibling_options(model, nid):
@@ -464,18 +451,21 @@ def validate_game(model):
             more = f" 等 {len(cyc)} 个方块" if len(cyc) > 3 else ""
             warnings.append(f"{names}{more} 绕成环且走不到任何结局，"
                             "玩家会卡在环里出不来。")
-        tags = {node_tag(model, nid): nid for nid, n in model.nodes.items()
-                if n["type"] == "选项"}
+        tags = choice_tag_index(model)
         for nid, n in model.nodes.items():
             if n["type"] != "选项":
                 continue
             for tag in n.get("require") or []:
-                dep = tags.get(tag)
-                if dep is None:
+                owners = tags.get(tag, set())
+                if not owners:
                     warnings.append(
                         f"{n['label']} 的出现条件引用了不存在的编号 {tag}，"
                         "这个选项永远不会出现。")
-                elif dep not in reach:
+                elif len(owners) > 1:
+                    warnings.append(
+                        f"{n['label']} 的出现条件使用了有歧义的旧编号 {tag}，"
+                        "请重新选择具体选项。")
+                elif (dep := next(iter(owners))) not in reach:
                     warnings.append(
                         f"{n['label']} 的出现条件依赖「{model.nodes[dep]['label']}」，"
                         "但它从开幕走不到。")

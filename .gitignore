@@ -31,6 +31,7 @@ venv/
 *.bak
 *.lnk
 *.building/
+*.previous/
 projects/**/saves/
 project.broken-*.json
 project.json.broken-*

@@ -13,14 +13,18 @@ from unittest.mock import patch
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from plastic_memory.ai import client
-from plastic_memory.core.graph import GraphModel, choice_visible, node_tag
+from plastic_memory.core.graph import GraphModel, choice_visible, node_tag, node_tag_aliases
 from plastic_memory.core.stage import _merge_prev_image, _stage_image
-from plastic_memory.qt import QApplication, QColor, QPixmap, QThread, QTimer
+from plastic_memory.qt import QApplication, QColor, QDialog, QPixmap, QThread, QTimer
 from plastic_memory.runtime.player import PlayerPage
 from plastic_memory.services.assets import AssetManager
+from plastic_memory.services import project_io, storage
 from plastic_memory.services.storage import DEFAULT_SETTINGS, save_json
 from plastic_memory.testing.fixtures import isolated_data
 from plastic_memory.ui.ai_dialogs import PainterDialog
+from plastic_memory.ui.publishing import GameBuildDialog
+from plastic_memory.ui.settings import SettingsDialog
+from plastic_memory.ui.story_dialogs import ChoiceCondDialog
 
 
 class AudioStub:
@@ -251,6 +255,167 @@ class PlayerRepairTests(QtRuntimeTests):
         self.player._start_game()
         self.assertEqual(self.player._history, set())
         self.assertFalse(choice_visible(self.player.model, "choice", self.player._history))
+
+    def test_same_named_choices_remain_distinct_through_real_selection_and_save_load(self):
+        m = self.player.model
+        m.nodes["choice"]["label"] = "选项 第一回合"
+        m.add_node("选项", 0, 0, node_id="other", label="选项 第一回合")
+        m.connect("a", "other")
+        m.connect("other", "b")
+        m.nodes["choice"]["require"] = [node_tag(m, "choice")]
+        self.player._choose("other")
+        self.assertEqual(self.player._history, {node_tag(m, "other")})
+        self.assertFalse(choice_visible(m, "choice", self.player._history))
+        self.player._write_save(1)
+        self.player._history.clear()
+        self.player._do_load_slot(1)
+        self.assertFalse(choice_visible(m, "choice", self.player._history))
+
+
+class ChoiceConditionDialogTests(QtRuntimeTests):
+    def test_unique_legacy_condition_stays_checked_and_saves_as_current_id(self):
+        m = GraphModel()
+        nid = m.add_node("选项", 0, 0, node_id="a", label="选项 first")
+        legacy = next(tag for tag in node_tag_aliases(m, nid)
+                      if tag != node_tag(m, nid) and tag != "first")
+        target = m.add_node("选项", 0, 0, node_id="target")
+        m.nodes[target]["require"] = [legacy]
+        dialog = ChoiceCondDialog(None, SimpleNamespace(model=m), m.nodes[target])
+        try:
+            self.assertEqual(dialog.selected_tags(), [node_tag(m, nid)])
+        finally:
+            dialog.close()
+            dialog.deleteLater()
+
+    def test_ambiguous_legacy_condition_is_preserved_until_explicitly_edited(self):
+        m = GraphModel()
+        for nid in ("a", "b"):
+            m.add_node("选项", 0, 0, node_id=nid, label="选项 shared")
+        m.nodes["a"]["require"] = ["shared"]
+        dialog = ChoiceCondDialog(None, SimpleNamespace(model=m), m.nodes["a"])
+        try:
+            self.assertEqual(dialog.selected_tags(), ["shared"])
+        finally:
+            dialog.close()
+            dialog.deleteLater()
+
+
+class SettingsDialogTests(QtRuntimeTests):
+    def test_save_failure_keeps_input_and_shared_settings_then_retry_succeeds(self):
+        settings = dict(DEFAULT_SETTINGS)
+        storage.save_settings(settings)
+        original = deepcopy(settings)
+        original_file = storage.paths.settings_file().read_bytes()
+        dialog = SettingsDialog(None, settings)
+        dialog.show()
+        dialog._vol_game.setValue(17)
+        dialog._role_ui["writer"]["key"].setText("fake-test-key")
+        try:
+            with patch.object(storage.os, "replace", side_effect=PermissionError("denied")), \
+                    patch("plastic_memory.ui.settings.QMessageBox.warning") as warning:
+                dialog._save()
+            warning.assert_called_once()
+            self.assertTrue(dialog.isVisible())
+            self.assertEqual(dialog._role_ui["writer"]["key"].text(), "fake-test-key")
+            self.assertEqual(settings, original)
+            self.assertEqual(storage.paths.settings_file().read_bytes(), original_file)
+            dialog._save()
+            self.assertEqual(dialog.result(), QDialog.DialogCode.Accepted)
+            self.assertEqual(settings["vol_game"], 17)
+            self.assertEqual(storage.load_settings()["ai_roles"]["writer"]["key"], "fake-test-key")
+        finally:
+            dialog.close()
+            dialog.deleteLater()
+
+
+class ExportDialogTests(QtRuntimeTests):
+    def make_dialog(self):
+        m = GraphModel()
+        for nid, kind in (("start", "开幕"), ("a", "事件"), ("end", "结局")):
+            m.add_node(kind, 0, 0, node_id=nid)
+        m.nodes["a"]["segments"] = [{"char": "旁白", "text": "captured text"}]
+        m.nodes["end"]["segments"] = [{"char": "旁白", "text": "ending"}]
+        m.connect("start", "a")
+        m.connect("a", "end")
+        project = self.root / "story" / "project.json"
+        assets = AssetManager(project)
+        assets.dir("bg").mkdir(parents=True)
+        assets.path("bg", "asset.txt").write_text("source asset", "utf-8")
+
+        def save_project(**_kwargs):
+            save_json(project, m.to_dict(), backup=False)
+            return True
+
+        editor = SimpleNamespace(model=m, assets=assets, project_path=project,
+                                 save_project=save_project)
+        dialog = GameBuildDialog(None, editor)
+        dialog.show()
+        self.addCleanup(dialog.deleteLater)
+        return dialog
+
+    def test_export_copies_in_background_keeps_gui_responsive_and_uses_snapshot(self):
+        dialog = self.make_dialog()
+        entered, release = threading.Event(), threading.Event()
+        observations, pulses = [], []
+        copy = project_io.shutil.copy2
+
+        def slow_copy(source, destination):
+            observations.append(QThread.currentThread() == self.app.thread())
+            entered.set()
+            release.wait(3)
+            return copy(source, destination)
+
+        timer = QTimer()
+        timer.setInterval(10)
+        timer.timeout.connect(lambda: pulses.append(1) if entered.is_set() and not release.is_set() else None)
+        timer.start()
+        try:
+            with patch.object(project_io.shutil, "copy2", side_effect=slow_copy), \
+                    patch("plastic_memory.ui.publishing.QFileDialog.getExistingDirectory",
+                          return_value=str(self.root / "out")), \
+                    patch.object(dialog, "_show_export_complete") as complete:
+                dialog._export()
+                self.wait_until(entered.is_set)
+                self.wait_until(lambda: bool(pulses))
+                self.assertEqual(observations, [False])
+                self.assertFalse(dialog._b_export.isEnabled())
+                dialog.close()
+                dialog.reject()
+                self.assertTrue(dialog.isVisible())
+                dialog.editor.model.nodes["a"]["segments"][0]["text"] = "later edit"
+                release.set()
+                self.wait_until(lambda: dialog._export_thread is None)
+                complete.assert_called_once()
+            self.assertTrue(dialog._b_export.isEnabled())
+            package = self.root / "out" / "story_可玩包"
+            data = json.loads((package / "game" / "project.json").read_text("utf-8"))
+            event = next(n for n in data["nodes"] if n["id"] == "a")
+            self.assertEqual(event["segments"][0]["text"], "captured text")
+        finally:
+            release.set()
+            timer.stop()
+            self.wait_until(lambda: dialog._export_thread is None)
+            dialog.close()
+
+    def test_failed_export_cleans_up_and_allows_successful_retry(self):
+        dialog = self.make_dialog()
+        try:
+            with patch.object(project_io.shutil, "copytree", side_effect=OSError("disk full")), \
+                    patch("plastic_memory.ui.publishing.QMessageBox.critical") as error:
+                dialog._begin_export(self.root / "out", False)
+                self.wait_until(lambda: dialog._export_thread is None)
+                error.assert_called_once()
+            self.assertTrue(dialog._b_export.isEnabled())
+            self.assertIsNone(dialog._export_worker)
+            self.assertIn("disk full", dialog._export_error)
+            with patch.object(dialog, "_show_export_complete") as complete:
+                dialog._begin_export(self.root / "out", False)
+                self.wait_until(lambda: dialog._export_thread is None)
+                complete.assert_called_once()
+            self.assertEqual(dialog._export_error, "")
+        finally:
+            self.wait_until(lambda: dialog._export_thread is None)
+            dialog.close()
 
 
 class PainterThreadTests(QtRuntimeTests):

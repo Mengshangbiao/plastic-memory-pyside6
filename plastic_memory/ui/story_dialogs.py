@@ -9,7 +9,7 @@ from plastic_memory.constants import (
     TEXT_DIM,
     TEXT_MAIN,
 )
-from plastic_memory.core.graph import node_tag, sibling_options
+from plastic_memory.core.graph import choice_tag_index, node_tag, sibling_options
 from plastic_memory.core.stage import default_event_props
 from plastic_memory.qt import (
     QCheckBox,
@@ -586,6 +586,9 @@ class ChoiceCondDialog(QDialog):
 
         self._list = QListWidget()
         req = set(node.get("require") or [])
+        tags = choice_tag_index(self.model)
+        selected = {nid for tag in req for nid in tags.get(tag, ())
+                    if len(tags[tag]) == 1}
         for nid, n in sorted(self.model.nodes.items(), key=lambda kv: kv[1]["label"]):
             if n["type"] != "选项":
                 continue
@@ -597,7 +600,16 @@ class ChoiceCondDialog(QDialog):
                 label += f" ·「{btn}」"
             it = QListWidgetItem(label)
             it.setFlags(Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEnabled)
-            it.setCheckState(Qt.CheckState.Checked if tag in req else Qt.CheckState.Unchecked)
+            it.setCheckState(Qt.CheckState.Checked if nid in selected else Qt.CheckState.Unchecked)
+            it.setData(Qt.ItemDataRole.UserRole, tag)
+            self._list.addItem(it)
+        # 不可解析的旧条件保留为勾选行，避免仅打开对话框就把限制清空。
+        for tag in sorted(req):
+            if len(tags.get(tag, ())) == 1:
+                continue
+            it = QListWidgetItem(f"旧编号 {tag}（不存在或有歧义，请重新选择）")
+            it.setFlags(Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEnabled)
+            it.setCheckState(Qt.CheckState.Checked)
             it.setData(Qt.ItemDataRole.UserRole, tag)
             self._list.addItem(it)
         # 红色醒目：勾选行红字+左侧红条（需求：勾选框太暗看不清）

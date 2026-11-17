@@ -6,6 +6,7 @@ import sys
 
 from plastic_memory import paths
 from plastic_memory.ai.workers import AiStoryWorker
+from plastic_memory.diagnostics import _trace
 from plastic_memory.qt import QApplication, QMainWindow, QMessageBox, QStackedWidget, QTimer
 from plastic_memory.runtime.player import PlayerPage
 from plastic_memory.services.assets import AssetManager
@@ -89,7 +90,11 @@ class Shell(QMainWindow):
         # 记录本次打开时间：首页状态栏「LAST」显示上次启动时刻（键不存在时补默认键）
         self.settings.setdefault("last_open", "—")
         self.settings["last_open"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-        save_settings(self.settings)
+        try:
+            save_settings(self.settings)
+        except Exception as exc:
+            # 上次启动时间属于辅助数据；记录失败，仍允许用户打开应用。
+            _trace(f"启动时间未保存：{type(exc).__name__}：{exc}")
         self.audio = AudioBus(self.settings, self)     # 全局音频总线（音量随设置）
 
         # 存放保存文件的文件夹：启动即建好，随时可见可用
