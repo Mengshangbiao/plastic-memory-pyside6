@@ -1,19 +1,24 @@
 """Story, director, and painter interfaces."""
 
+from hashlib import sha256
 from pathlib import Path
 import json
 import os
 
-from plastic_memory.ai.client import ai_outline_md_path
+from plastic_memory.ai.client import ai_outline_md_path, painter_supports_references, story_revision_prompt
 from plastic_memory.ai.config import PAINTER_PRESETS
+from plastic_memory.ai.history import ProjectAIHistory, REFERENCE_LIMIT
 from plastic_memory.ai.director import (
     build_asset_catalog,
+    catalog_has,
     compile_director_plan,
     director_system_prompt,
     insert_director_plan,
+    prepare_director_assets,
     validate_director_plan,
 )
 from plastic_memory.ai.workers import (
+    DirectorPaintWorker,
     DirectorWorker,
     PainterWorker,
     _safe_asset_stem,
@@ -24,10 +29,12 @@ from plastic_memory.qt import (
     QCheckBox,
     QComboBox,
     QDialog,
+    QFileDialog,
     QFormLayout,
     QFrame,
     QHBoxLayout,
     QIcon,
+    QImageReader,
     QLabel,
     QLineEdit,
     QListWidget,
@@ -35,23 +42,21 @@ from plastic_memory.qt import (
     QMessageBox,
     QPixmap,
     QPushButton,
+    QScrollArea,
     QSize,
+    QSplitter,
     QSpinBox,
     QTextEdit,
     QThread,
     QVBoxLayout,
+    QWidget,
+    Qt,
 )
-from plastic_memory.services.storage import save_settings
+from plastic_memory.services.storage import atomic_write_text, save_settings
 
 
 class AiStoryDialog(QDialog):
-    """AI 剧情助手：三步工作流。
-
-    ① 梳理：把自由文本（灵感/草稿）交给 AI → 生成「故事线.md」存到工程目录；
-    ② 修改：用户用记事本等任意编辑器按 MD 内嵌的「修改指南」自行修改；
-    ③ 生成：读修改后的 MD → AI 转节点 → 预览 → 插入画布（自动连线+排版，
-       只生成节点文本，演出仍由用户自己编辑）。
-    """
+    """Revise a draft in conversation, adopt it, then preview and insert nodes."""
 
     def __init__(self, parent, editor):
         super().__init__(parent)
@@ -61,11 +66,26 @@ class AiStoryDialog(QDialog):
         self.setMinimumSize(620, 640)
         self._plan = None                    # 待插入的节点方案
         self._id_map = None                  # AI 短id → 实际 nid
+        self._running = False
+        self._request_text = ""
+        self._history = ProjectAIHistory(self._md_path().parent, "story")
+        history, history_note = self._history.load()
+        turns = history.get("turns")
+        self._turns = [turn for turn in turns if isinstance(turn, dict)
+                       and isinstance(turn.get("request"), str)
+                       and isinstance(turn.get("draft"), str)] if isinstance(turns, list) else []
+        self._disk_text, self._disk_hash, disk_note = self._read_md()
+        self._draft = self._disk_text
+        self._conflicting_draft = False
+        if isinstance(history.get("draft"), str) and history["draft"].strip():
+            self._draft = history["draft"]
+            if history.get("base_hash") != self._disk_hash:
+                self._conflicting_draft = True
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(24, 18, 24, 14)
         lay.setSpacing(10)
-        t = QLabel("三步：贴文本梳理 → 照指南改「故事线.md」→ 回来生成节点")
+        t = QLabel("与 AI 修订故事线，采用满意的版本后生成节点。")
         t.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:12px; color:#969CA4;")
         lay.addWidget(t)
 
@@ -75,13 +95,25 @@ class AiStoryDialog(QDialog):
         v1 = QVBoxLayout(g1)
         v1.setContentsMargins(12, 10, 12, 10)
         v1.setSpacing(6)
-        h1 = QLabel("① 梳理故事线")
+        h1 = QLabel("故事线对话")
         h1.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:14px; font-weight:700; color:{TEXT_MAIN};")
         v1.addWidget(h1)
+        panes = QSplitter()
+        self._conversation = QListWidget()
+        self._conversation.setMinimumWidth(180)
+        self._conversation.setWordWrap(True)
+        self._conversation.currentRowChanged.connect(self._show_story_turn)
+        self._draft_view = QTextEdit()
+        self._draft_view.setReadOnly(True)
+        self._draft_view.setMinimumHeight(180)
+        panes.addWidget(self._conversation)
+        panes.addWidget(self._draft_view)
+        panes.setStretchFactor(1, 1)
+        v1.addWidget(panes, 1)
         self._input = QTextEdit()
         self._input.setPlaceholderText(
-            "把你的故事灵感、草稿或设定贴到这里……\nAI 会梳理成一份「故事线.md」，放在工程文件夹里。")
-        self._input.setMinimumHeight(150)
+            "输入故事灵感，或告诉 AI 要怎么修改当前草稿。")
+        self._input.setFixedHeight(68)
         v1.addWidget(self._input)
         row1 = QHBoxLayout()
         self._b_outline = QPushButton("🧠 梳理成故事线")
@@ -93,16 +125,15 @@ class AiStoryDialog(QDialog):
         self._b_folder.clicked.connect(self._open_folder)
         row1.addWidget(self._b_outline)
         row1.addWidget(self._b_folder)
+        self._b_reload = QPushButton("读取文件")
+        self._b_reload.clicked.connect(self._reload_md)
+        self._b_adopt = QPushButton("采用并保存")
+        self._b_adopt.clicked.connect(self._adopt_draft)
+        row1.addWidget(self._b_reload)
+        row1.addWidget(self._b_adopt)
         row1.addStretch(1)
         v1.addLayout(row1)
-        lay.addWidget(g1)
-
-        # -- ② 修改提示（静态） --------------------------------------------
-        c2 = QLabel("② 用记事本打开「故事线.md」，按文件顶部的「修改指南」改好保存"
-                    "（改完回到这里点下面的按钮）")
-        c2.setWordWrap(True)
-        c2.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:12px; color:#5C636B;")
-        lay.addWidget(c2)
+        lay.addWidget(g1, 2)
 
         # -- ③ 生成节点 -----------------------------------------------------
         g3 = QFrame()
@@ -110,7 +141,7 @@ class AiStoryDialog(QDialog):
         v3 = QVBoxLayout(g3)
         v3.setContentsMargins(12, 10, 12, 10)
         v3.setSpacing(6)
-        h3 = QLabel("③ 根据故事线生成节点")
+        h3 = QLabel("节点预览")
         h3.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:14px; font-weight:700; color:{TEXT_MAIN};")
         v3.addWidget(h3)
         self._b_nodes = QPushButton("🧠 生成节点并预览")
@@ -118,7 +149,7 @@ class AiStoryDialog(QDialog):
         self._b_nodes.clicked.connect(self._do_nodes)
         v3.addWidget(self._b_nodes)
         self._tree = QListWidget()
-        self._tree.setMinimumHeight(160)
+        self._tree.setMinimumHeight(100)
         self._tree.setStyleSheet(
             f"QListWidget {{ background:{PANEL}; border:1px solid {HAIRLINE};"
             " border-radius:4px; outline:none; font-family:'Microsoft YaHei UI';"
@@ -133,7 +164,7 @@ class AiStoryDialog(QDialog):
         row3.addStretch(1)
         row3.addWidget(self._b_insert)
         v3.addLayout(row3)
-        lay.addWidget(g3)
+        lay.addWidget(g3, 1)
 
         self._status = QLabel("")
         self._status.setWordWrap(True)
@@ -159,8 +190,6 @@ class AiStoryDialog(QDialog):
         self._think_box.setVisible(False)        # 无思考过程时整区隐藏，不留空白
         lay.addWidget(self._think_box)
 
-        lay.addStretch(1)
-
         box = QHBoxLayout()
         b_close = QPushButton("关闭")
         b_close.setObjectName("btnGhost")
@@ -168,25 +197,103 @@ class AiStoryDialog(QDialog):
         box.addStretch(1)
         box.addWidget(b_close)
         lay.addLayout(box)
+        self._show_story_history()
         self._refresh_md_status()
+        notes = [note for note in (history_note, disk_note) if note]
+        if self._conflicting_draft:
+            notes.append("故事线文件在外部有变化。请点「读取文件」后继续。")
+        if notes:
+            self._status.setText(" ".join(notes))
 
     # -- 状态与工具 ---------------------------------------------------------
     def _md_path(self):
         return ai_outline_md_path(self.editor.project_path)
 
     def _refresh_md_status(self):
-        p = self._md_path()
-        if p.exists():
-            self._b_nodes.setEnabled(True)
-            try:
-                txt = p.read_text("utf-8")
-            except Exception:
-                txt = ""
-            self._status.setText(
-                f"✓ 故事线已就绪：{p}\n（共 {len(txt.splitlines())} 行，可在外部继续修改）")
+        self._busy(False)
+        if self._draft.strip() and self._draft != self._disk_text:
+            self._status.setText("当前草稿待采用。你可以继续修订，或采用后生成节点。")
+        elif self._disk_text.strip():
+            self._status.setText("已读取故事线。可以直接修订或生成节点。")
         else:
-            self._b_nodes.setEnabled(False)
-            self._status.setText(f"还没有故事线：先在上面贴文本点「梳理成故事线」。")
+            self._status.setText("输入初稿或灵感，开始梳理故事线。")
+
+    def _read_md(self):
+        try:
+            raw = self._md_path().read_bytes()
+            return raw.decode("utf-8-sig").replace("\r\n", "\n"), sha256(raw).hexdigest(), ""
+        except FileNotFoundError:
+            return "", None, ""
+        except (OSError, UnicodeError) as exc:
+            return "", None, f"故事线读取失败：{exc}"
+
+    def _show_story_history(self):
+        self._conversation.clear()
+        for index, turn in enumerate(self._turns, 1):
+            item = QListWidgetItem(f"{index} · 你：{turn['request']}\nAI：故事线草稿")
+            self._conversation.addItem(item)
+        self._conversation.addItem("当前草稿")
+        self._conversation.setCurrentRow(len(self._turns))
+        self._b_outline.setText("发送修改要求" if self._draft.strip() else "梳理成故事线")
+
+    def _show_story_turn(self, row):
+        text = self._turns[row]["draft"] if 0 <= row < len(self._turns) else self._draft
+        self._draft_view.setPlainText(text)
+        self._draft_view.setPlaceholderText("故事线草稿会显示在这里")
+        self._b_adopt.setEnabled(not self._running and row == len(self._turns)
+                                 and bool(self._draft.strip()) and self._draft != self._disk_text)
+
+    def _save_story_history(self):
+        try:
+            self._history.save({"turns": self._turns, "base_hash": self._disk_hash,
+                                "draft": self._draft if self._draft != self._disk_text else ""})
+        except OSError as exc:
+            self._status.setText(self._status.text() + f"\n对话未能保存：{exc}")
+
+    def _invalidate_nodes(self):
+        self._plan = None
+        self._tree.clear()
+        self._b_insert.setEnabled(False)
+
+    def _ensure_current_md(self):
+        _, digest, error = self._read_md()
+        if error or self._conflicting_draft or digest != self._disk_hash:
+            self._invalidate_nodes()
+            self._status.setText(error or "故事线文件在外部有变化。请点「读取文件」后继续。")
+            return False
+        return True
+
+    def _reload_md(self):
+        text, digest, error = self._read_md()
+        if error:
+            self._status.setText(error)
+            return
+        if (self._draft != self._disk_text
+                and QMessageBox.question(self, "读取故事线",
+                    "以磁盘上的故事线替换当前草稿？已有对话仍可查看。")
+                != QMessageBox.StandardButton.Yes):
+            return
+        self._disk_text, self._disk_hash, self._draft = text, digest, text
+        self._conflicting_draft = False
+        self._invalidate_nodes()
+        self._show_story_history()
+        self._refresh_md_status()
+        self._save_story_history()
+
+    def _adopt_draft(self):
+        if not self._draft.strip() or not self._ensure_current_md():
+            return
+        try:
+            atomic_write_text(self._md_path(), self._draft, backup=True)
+        except OSError as exc:
+            self._status.setText(f"故事线保存失败：{exc}")
+            return
+        self._disk_text, self._disk_hash, _ = self._read_md()
+        self._draft = self._disk_text
+        self._invalidate_nodes()
+        self._refresh_md_status()
+        self._status.setText("已采用并保存。现在可以生成节点。")
+        self._save_story_history()
 
     def _open_folder(self):
         d = self._md_path().parent
@@ -196,8 +303,14 @@ class AiStoryDialog(QDialog):
             QMessageBox.information(self, "工程文件夹", str(d))
 
     def _busy(self, on, text="AI 正在思考……"):
+        self._running = on
         self._b_outline.setEnabled(not on)
-        self._b_nodes.setEnabled(not on and self._md_path().exists())
+        self._input.setEnabled(not on)
+        self._b_reload.setEnabled(not on)
+        self._b_adopt.setEnabled(not on and self._conversation.currentRow() == len(self._turns)
+                                 and bool(self._draft.strip()) and self._draft != self._disk_text)
+        self._b_nodes.setEnabled(not on and bool(self._disk_text.strip())
+                                 and self._draft == self._disk_text)
         self._b_insert.setEnabled(not on and self._plan is not None)
         if on:
             self._think_box.setVisible(False)   # 新一轮开始，先收起上一轮的思考
@@ -222,30 +335,34 @@ class AiStoryDialog(QDialog):
     # -- ① 梳理 -------------------------------------------------------------
     def _do_outline(self):
         txt = self._input.toPlainText().strip()
-        if len(txt) < 20:
+        if not txt or (not self._draft.strip() and len(txt) < 20):
             QMessageBox.information(
                 self, "文本太短",
                 "再写几句吧——至少两三行文字，AI 才有东西可以梳理。")
             return
-        self._busy(True, "AI 正在梳理故事线……")
-        _start_ai_worker(self, "outline", txt)
+        if not self._ensure_current_md():
+            return
+        self._request_text = txt
+        revising = bool(self._draft.strip())
+        context = (story_revision_prompt(self._draft, [turn["request"] for turn in self._turns[-4:]], txt)
+                   if revising else txt)
+        self._busy(True, "AI 正在修订故事线……")
+        _start_ai_worker(self, "revise" if revising else "outline", context)
 
     def _ai_done(self, md):
-        p = self._md_path()
-        try:
-            p.write_text(md, "utf-8")
-        except Exception:
-            self._ai_fail(f"故事线写不进工程文件夹：{p}")
-            return
-        self._busy(False)
+        self._draft = md.replace("\r\n", "\n")
+        self._turns.append({"request": self._request_text, "draft": self._draft})
+        self._input.clear()
+        self._invalidate_nodes()
+        self._show_story_history()
         self._refresh_md_status()
-        self._status.setText(
-            f"✓ 故事线已生成：{p}\n"
-            "下一步：用记事本打开它，按顶部的「修改指南」修改并保存，\n"
-            "然后回到这里点「③ 生成节点并预览」。（「打开工程文件夹」直达）")
+        self._ensure_current_md()
+        self._save_story_history()
 
     def _ai_nodes(self, plan, errs):
         self._busy(False)
+        if not self._ensure_current_md():
+            return
         self._plan = plan
         self._tree.clear()
         n_ev = sum(1 for n in plan["nodes"] if n["type"] == "事件")
@@ -274,21 +391,17 @@ class AiStoryDialog(QDialog):
 
     # -- ③ 生成节点 ---------------------------------------------------------
     def _do_nodes(self):
-        p = self._md_path()
-        if not p.exists():
-            QMessageBox.information(self, "还没有故事线", "先完成第①步生成故事线。")
+        if not self._ensure_current_md() or self._draft != self._disk_text:
             return
-        try:
-            md = p.read_text("utf-8")
-        except Exception:
-            QMessageBox.warning(self, "读取失败", f"故事线文件读不出来：{p}")
+        if not self._disk_text.strip():
             return
+        self._invalidate_nodes()
         self._busy(True, "AI 正在把故事线转成节点……")
-        _start_ai_worker(self, "nodes", md)
+        _start_ai_worker(self, "nodes", self._disk_text)
 
     def _insert_plan(self):
         """把方案插入画布：人物入表 → 节点分层排版 → 连线 → 刷新画布。"""
-        if not self._plan:
+        if not self._plan or not self._ensure_current_md():
             return
         model = self.editor.model
         plan = self._plan
@@ -364,14 +477,26 @@ class AiStoryDialog(QDialog):
         self._tree.addItem("已插入画布 ✓（双击节点继续编辑文本与演出）")
         self._status.setText("插入完成。记得 Ctrl+S 保存工程。")
 
+    def reject(self):
+        if not self._running:
+            super().reject()
+
+    def closeEvent(self, event):
+        if self._running:
+            event.ignore()
+        else:
+            super().closeEvent(event)
+
+
+def _refresh_ai_shelves(editor):
+    for name in ("_shelf_char", "_shelf_bg", "_shelf_item"):
+        shelf = getattr(editor, name, None)
+        if shelf is not None:
+            shelf.reload(editor.assets)
+
 
 class DirectorDialog(QDialog):
-    """AI 导演：故事线 → 分场/分镜 → 预览 → 插入画布。
-
-    素材来源是显式选项：
-      · 只用已导入素材：缺件时让导演改写剧情绕开；
-      · 允许画师生成：缺件写进 needs_assets，画师接口后续接入。
-    """
+    """Preview a shot plan and dispatch its missing images to the painter."""
 
     def __init__(self, parent, editor):
         super().__init__(parent)
@@ -381,6 +506,11 @@ class DirectorDialog(QDialog):
         self._compiled = None
         self._catalog = None
         self._needs_items = []
+        self._pending = []
+        self._bindings = {}
+        self._paint_notes = {}
+        self._paint_descriptions = {}
+        self._allow_generated = False
         self._thread = None
         self._worker = None
         self.setWindowTitle("AI 导演")
@@ -422,7 +552,7 @@ class DirectorDialog(QDialog):
         mode_lab.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:12px; color:{TEXT_MAIN};")
         self._mode = QComboBox()
         self._mode.addItem("只用已导入素材（缺件改写剧情）", "imported")
-        self._mode.addItem("允许画师生成缺失素材（列 brief）", "generate")
+        self._mode.addItem("允许画师生成缺失素材", "generate")
         cur = str(self.settings.get("director_asset_mode") or "imported")
         idx = self._mode.findData(cur)
         self._mode.setCurrentIndex(idx if idx >= 0 else 0)
@@ -480,8 +610,7 @@ class DirectorDialog(QDialog):
     def _sync_mode_note(self):
         if self._mode.currentData() == "generate":
             self._mode_note.setText(
-                "缺的素材会列成 needs_assets（类别 + brief + 场景）。画师接口接上后"
-                "可以一键开画；现在先把清单留好，不会偷偷引用不存在的文件。")
+                "确认缺件清单后，由画师出图并回填到原分镜。")
         else:
             self._mode_note.setText(
                 "只用已导入素材：导演会改写剧情避开缺件，needs_assets 必须为空。"
@@ -502,6 +631,7 @@ class DirectorDialog(QDialog):
         else:
             self.settings.update(pending)
         self._sync_mode_note()
+        self._busy(self._thread is not None)
 
     # -- 载入 / 生成 --------------------------------------------------------
     def _load_md(self, silent=False):
@@ -521,7 +651,11 @@ class DirectorDialog(QDialog):
         self._b_gen.setEnabled(not on)
         self._b_md.setEnabled(not on)
         self._mode.setEnabled(not on)
+        self._txt.setReadOnly(on)
         self._b_insert.setEnabled(not on and self._compiled is not None)
+        self._b_paint.setEnabled(not on and self._compiled is not None and self._allow_generated
+                                 and self._mode.currentData() == "generate"
+                                 and bool(self._needs_items))
         if text:
             self._status.setText(text)
 
@@ -533,10 +667,15 @@ class DirectorDialog(QDialog):
         if self._thread is not None and self._thread.isRunning():
             return
         self._catalog = build_asset_catalog(self.editor.model, self.editor.assets)
-        allow = self._mode.currentData() == "generate"
-        system = director_system_prompt(self._catalog, allow_generated=allow)
+        self._allow_generated = self._mode.currentData() == "generate"
+        system = director_system_prompt(self._catalog, allow_generated=self._allow_generated)
+        self._plan = None
         self._compiled = None
         self._needs_items = []
+        self._pending = []
+        self._bindings.clear()
+        self._paint_notes.clear()
+        self._paint_descriptions.clear()
         self._b_insert.setEnabled(False)
         self._b_paint.setEnabled(False)
         self._tree.clear()
@@ -562,16 +701,22 @@ class DirectorDialog(QDialog):
     def _thread_done(self):
         self._thread = None
         self._worker = None
+        self._busy(False)
 
     def _on_fail(self, msg):
-        self._busy(False, "这次没成：" + msg)
+        self._status.setText("这次没成：" + msg)
 
     def _on_plan(self, plan, reasoning):
-        self._busy(False)
-        fixed, errors, warnings, needs = validate_director_plan(
-            plan, self._catalog)
-        compiled = compile_director_plan(plan, self._catalog)
-        warnings = list(warnings) + list(compiled.get("warnings") or [])
+        self._plan = plan
+        self._render_plan()
+
+    def _render_plan(self):
+        self._catalog = build_asset_catalog(self.editor.model, self.editor.assets)
+        prepared, jobs, binding_warnings = prepare_director_assets(self._plan, self._catalog,
+                                                                   self._bindings)
+        fixed, errors, warnings, needs = validate_director_plan(prepared, self._catalog)
+        compiled = compile_director_plan(prepared, self._catalog)
+        warnings = binding_warnings + warnings
         self._tree.clear()
         title = compiled.get("title") or fixed.get("title") or "未命名"
         self._tree.addItem(f"《{title}》 · 导演方案")
@@ -584,11 +729,13 @@ class DirectorDialog(QDialog):
                 f"  {sc.get('id')} {tag}「{sc.get('label')}」 · "
                 f"{len(sc.get('beats') or [])} beat{ch}")
             for b in sc.get("beats") or []:
-                shots = len(b.get("shots") or [])
+                shots = "、".join(shot["asset"] for shot in b.get("shots") or [] if shot.get("asset"))
                 self._tree.addItem(
                     f"      {b.get('speaker')}：{(b.get('text') or '')[:22]}"
                     f"{'…' if len(b.get('text') or '') > 22 else ''}"
-                    f"（{shots} 镜）")
+                    + (f"（{shots}）" if shots else ""))
+            if sc.get("bg"):
+                self._tree.addItem(f"      背景：{sc['bg']}")
         for e in fixed.get("endings") or []:
             if isinstance(e, dict):
                 self._tree.addItem(f"  {e.get('id')} 结局「{e.get('label')}」")
@@ -596,24 +743,32 @@ class DirectorDialog(QDialog):
             self._tree.addItem(f"  △ {w}")
         if len(warnings) > 10:
             self._tree.addItem(f"  △ ……还有 {len(warnings) - 10} 条提醒")
-        self._needs_items = list(needs)
-        self._b_paint.setEnabled(bool(needs) and self._mode.currentData() == "generate")
-        if needs:
-            if self._mode.currentData() == "imported":
-                warnings.insert(
-                    0, "当前是「只用已导入素材」，导演却列了缺件；"
-                       "请手动补素材，或切到「允许画师生成」。")
-            briefs = "；".join(f"{n['cat']}：{n['brief']}" for n in needs[:6])
-            self._needs.setText(f"缺 {len(needs)} 件素材：{briefs}")
+        self._needs_items = []
+        self._pending = list(binding_warnings) + [
+            f"{need['brief']}（{need['for']}）" for need in needs]
+        for job in jobs:
+            need_id = job["id"]
+            name = self._bindings.get(need_id, "")
+            cat = PAINTER_PRESETS[job["kind"]]["cat"]
+            if not catalog_has(self._catalog, cat, name):
+                self._bindings.pop(need_id, None)
+                self._needs_items.append(job)
+                self._pending.append(f"{job['name']} · {'、'.join(job['uses'])}")
+            note = self._paint_notes.get(need_id, "")
+            self._tree.addItem(f"  素材 {need_id} · {name or job['name']}"
+                               + (f" · {note}" if note else (" · 待补" if not name else "")))
+        if self._pending:
+            self._needs.setText(f"有 {len(self._pending)} 项素材待处理："
+                                + "；".join(self._pending[:3]))
         else:
             self._needs.setText("素材齐全。")
         if errors or compiled.get("errors"):
-            errs = list(errors) + list(compiled.get("errors") or [])
             self._compiled = None
-            self._status.setText("方案还不能落地：" + "；".join(errs[:4]))
+            self._status.setText("方案还不能落地：" + "；".join(errors[:4]))
+            self._busy(self._thread is not None)
             return
         self._compiled = compiled
-        self._b_insert.setEnabled(True)
+        self._busy(self._thread is not None)
         beat_n = sum(len(s.get("beats") or [])
                      for s in fixed.get("scenes") or [] if isinstance(s, dict))
         self._status.setText(
@@ -621,16 +776,98 @@ class DirectorDialog(QDialog):
             "确认后插入画布；插入后仍可手动改。")
 
     def _paint_needs(self):
-        items = getattr(self, "_needs_items", None) or []
-        if not items:
+        if (self._thread is not None or not self._allow_generated
+                or self._mode.currentData() != "generate" or not self._needs_items):
             return
-        dlg = PainterDialog(self, self.editor, items[0])
-        dlg.exec()
-        self._status.setText(
-            "素材补完后，重新点「生成导演方案」，导演才看得见新素材。")
+        jobs = self._confirm_paint_jobs()
+        if not jobs:
+            return
+        self._paint_descriptions.update({job["id"]: job["brief"] for job in jobs})
+        self._busy(True, f"画师正在补 {len(jobs)} 项素材……")
+        thread = QThread(self)
+        worker = DirectorPaintWorker(self.settings, self.editor.assets, jobs)
+        worker.moveToThread(thread)
+        thread.started.connect(worker.run)
+        worker.progress.connect(self._status.setText)
+        worker.result.connect(self._paint_result)
+        worker.done.connect(thread.quit)
+        worker.done.connect(worker.deleteLater)
+        thread.finished.connect(self._paint_finished)
+        thread.finished.connect(thread.deleteLater)
+        self._thread, self._worker = thread, worker
+        thread.start()
+
+    def _confirm_paint_jobs(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("确认画师清单")
+        dialog.resize(620, 540)
+        layout = QVBoxLayout(dialog)
+        layout.addWidget(QLabel("勾选要生成的素材，可编辑描述。每项生成 1 张。"))
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        contents = QWidget()
+        form = QVBoxLayout(contents)
+        rows = []
+        for job in self._needs_items:
+            label = PAINTER_PRESETS[job["kind"]]["label"]
+            check = QCheckBox(f"{job['id']} · {label} · {job['name']}")
+            check.setChecked(True)
+            uses = QLabel("、".join(job["uses"]))
+            uses.setWordWrap(True)
+            uses.setTextFormat(Qt.TextFormat.PlainText)
+            brief = QTextEdit()
+            brief.setPlainText(self._paint_descriptions.get(job["id"], job["brief"]))
+            brief.setFixedHeight(65)
+            form.addWidget(check)
+            form.addWidget(uses)
+            form.addWidget(brief)
+            rows.append((job, check, brief))
+        form.addStretch(1)
+        scroll.setWidget(contents)
+        layout.addWidget(scroll)
+        buttons = QHBoxLayout()
+        start = QPushButton("生成所选素材")
+        cancel = QPushButton("取消")
+        buttons.addWidget(start)
+        buttons.addWidget(cancel)
+        layout.addLayout(buttons)
+
+        def sync():
+            selected = [box.toPlainText().strip() for _, check, box in rows if check.isChecked()]
+            start.setEnabled(bool(selected) and all(selected))
+
+        for _, check, brief in rows:
+            check.toggled.connect(sync)
+            brief.textChanged.connect(sync)
+        sync()
+        start.clicked.connect(dialog.accept)
+        cancel.clicked.connect(dialog.reject)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return []
+        return [dict(job, brief=brief.toPlainText().strip())
+                for job, check, brief in rows if check.isChecked()]
+
+    def _paint_result(self, need_id, filename, note):
+        if filename:
+            self._bindings[need_id] = filename
+        self._paint_notes[need_id] = note
+
+    def _paint_finished(self):
+        self._thread_done()
+        _refresh_ai_shelves(self.editor)
+        self._render_plan()
 
     def _insert(self):
+        if self._thread is not None or not self._compiled:
+            return
+        self._render_plan()
         if not self._compiled:
+            return
+        if self._pending and QMessageBox.question(
+                self, "部分位置缺图", "以下素材或位置未完成：\n"
+                + "\n".join(self._pending) + "\n\n仍要插入当前方案吗？",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
             return
         res = insert_director_plan(self.editor.model, self._compiled)
         self.editor.scene._sync_all()
@@ -657,8 +894,20 @@ class DirectorDialog(QDialog):
         super().closeEvent(e)
 
 
+def _image_icon(path, side):
+    if path is None or not path.is_file():
+        return QIcon()
+    reader = QImageReader(str(path))
+    reader.setAutoTransform(True)
+    size = reader.size()
+    if size.isValid() and max(size.width(), size.height()) > side:
+        reader.setScaledSize(size.scaled(side, side, Qt.AspectRatioMode.KeepAspectRatio))
+    image = reader.read()
+    return QIcon() if image.isNull() else QIcon(QPixmap.fromImage(image))
+
+
 class PainterDialog(QDialog):
-    """AI 画师：千问出图 → 入库 →（可选）抠图；可从导演缺件清单带入。"""
+    """Create or revise assets and retain the conversation with the project."""
 
     def __init__(self, parent, editor, prefill=None):
         super().__init__(parent)
@@ -666,6 +915,23 @@ class PainterDialog(QDialog):
         self.settings = editor.shell.settings
         self._thread = None
         self._worker = None
+        project_path = getattr(editor, "project_path", None) or editor.assets.project_path
+        self._history = ProjectAIHistory(Path(project_path).parent, "painter")
+        data, history_note = self._history.load()
+        turns = data.get("turns", [])
+        self._turns = [turn for turn in turns if isinstance(turn, dict)
+                       and isinstance(turn.get("request"), str)
+                       and isinstance(turn.get("images"), list)
+                       and isinstance(turn.get("instructions"), list)] if isinstance(turns, list) else []
+        active = data.get("active")
+        self._active_turn = active if type(active) is int and 0 <= active < len(self._turns) else None
+        self._base = data.get("base") if isinstance(data.get("base"), str) else ""
+        references = data.get("references", [])
+        self._references = [ref for ref in references[:REFERENCE_LIMIT] if isinstance(ref, dict)
+                            and self._history.resolve(ref.get("path")) is not None
+                            and isinstance(ref.get("label"), str)] if isinstance(references, list) else []
+        self._supports_refs = painter_supports_references(self.settings)
+        self._submission = None
         self.setWindowTitle("AI 画师")
         self.setMinimumSize(760, 700)
         lay = QVBoxLayout(self)
@@ -673,9 +939,9 @@ class PainterDialog(QDialog):
         lay.setSpacing(10)
 
         head = QHBoxLayout()
-        t = QLabel("让画师补一张素材")
+        t = QLabel("画师对话")
         t.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:18px; font-weight:700; color:{TEXT_MAIN};")
-        sub = QLabel("千问出图，自动入库；立绘/道具可选 rembg 抠图。")
+        sub = QLabel("成图自动入库，立绘和道具可选抠图。")
         sub.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:11px; color:#5C636B;")
         head.addWidget(t)
         head.addStretch(1)
@@ -709,13 +975,33 @@ class PainterDialog(QDialog):
 
         self._brief = QTextEdit()
         self._brief.setPlaceholderText("描述这张素材：场景、角色外观、情绪、构图……")
-        self._brief.setMinimumHeight(96)
+        self._brief.setFixedHeight(72)
         lay.addWidget(self._brief)
-        note = QLabel("同一角色多表情：素材名写「角色_表情」，描述沿用同一张角色设定卡；"
-                      "一致性上限取决于模型，建议先出基准图再改表情描述。")
-        note.setWordWrap(True)
-        note.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:11px; color:#5C636B;")
-        lay.addWidget(note)
+
+        self._source_note = QLabel("")
+        self._source_note.setWordWrap(True)
+        self._source_note.setTextFormat(Qt.TextFormat.PlainText)
+        lay.addWidget(self._source_note)
+        reference_actions = QHBoxLayout()
+        self._b_refs = QPushButton("导入参考图")
+        self._b_refs.clicked.connect(self._import_references)
+        self._b_remove = QPushButton("移除")
+        self._b_remove.clicked.connect(self._remove_reference)
+        self._b_ref_up = QPushButton("前移")
+        self._b_ref_up.clicked.connect(lambda: self._move_reference(-1))
+        self._b_ref_down = QPushButton("后移")
+        self._b_ref_down.clicked.connect(lambda: self._move_reference(1))
+        for button in (self._b_refs, self._b_remove, self._b_ref_up, self._b_ref_down):
+            reference_actions.addWidget(button)
+        reference_actions.addStretch(1)
+        lay.addLayout(reference_actions)
+        self._reference_list = QListWidget()
+        self._reference_list.setViewMode(QListWidget.ViewMode.IconMode)
+        self._reference_list.setIconSize(QSize(54, 54))
+        self._reference_list.setFixedHeight(88)
+        self._reference_list.currentRowChanged.connect(self._update_painter_controls)
+        self._reference_list.itemDoubleClicked.connect(self._preview_reference)
+        lay.addWidget(self._reference_list)
 
         ops = QHBoxLayout()
         self._b_gen = QPushButton("生成并入库")
@@ -724,17 +1010,30 @@ class PainterDialog(QDialog):
         self._b_open = QPushButton("打开素材文件夹")
         self._b_open.setObjectName("btnGhost")
         self._b_open.clicked.connect(self._open_folder)
+        self._b_use_result = QPushButton("用所选成图继续")
+        self._b_use_result.clicked.connect(self._use_result)
+        self._b_new = QPushButton("开始新图")
+        self._b_new.clicked.connect(self._new_image)
         ops.addWidget(self._b_gen)
+        ops.addWidget(self._b_use_result)
+        ops.addWidget(self._b_new)
         ops.addWidget(self._b_open)
         ops.addStretch(1)
         lay.addLayout(ops)
 
+        panes = QSplitter()
+        self._conversation = QListWidget()
+        self._conversation.setMinimumWidth(170)
+        self._conversation.setWordWrap(True)
+        panes.addWidget(self._conversation)
         self._gallery = QListWidget()
         self._gallery.setViewMode(QListWidget.ViewMode.IconMode)
-        self._gallery.setIconSize(QSize(150, 150))
+        self._gallery.setIconSize(QSize(120, 120))
         self._gallery.setResizeMode(QListWidget.ResizeMode.Adjust)
-        self._gallery.setMinimumHeight(210)
-        lay.addWidget(self._gallery, 1)
+        self._gallery.setMinimumHeight(175)
+        panes.addWidget(self._gallery)
+        panes.setStretchFactor(1, 1)
+        lay.addWidget(panes, 1)
         self._status = QLabel("")
         self._status.setWordWrap(True)
         self._status.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:12px; color:{ACCENT};")
@@ -752,6 +1051,191 @@ class PainterDialog(QDialog):
         self._sync_preset()
         if prefill:
             self._apply_prefill(prefill)
+        elif self._active_turn is not None:
+            self._restore_painter_fields(self._turns[self._active_turn])
+        self._conversation.currentRowChanged.connect(self._show_painter_gallery)
+        self._gallery.currentItemChanged.connect(self._update_painter_controls)
+        self._gallery.itemDoubleClicked.connect(self._use_result)
+        self._show_painter_history()
+        self._show_references()
+        if history_note:
+            self._status.setText(history_note)
+
+    def _save_painter_history(self):
+        try:
+            self._history.save({"turns": self._turns, "references": self._references,
+                                "base": self._base, "active": self._active_turn})
+        except OSError as exc:
+            self._status.setText(self._status.text() + f"\n对话未能保存：{exc}")
+
+    def _show_painter_history(self):
+        self._conversation.clear()
+        self._conversation.addItem("全部成图")
+        for index, turn in enumerate(self._turns, 1):
+            item = QListWidgetItem(f"{index} · 你：{turn['request']}\n画师：{len(turn['images'])} 张")
+            self._conversation.addItem(item)
+        self._conversation.setCurrentRow(len(self._turns))
+
+    def _show_painter_gallery(self, row):
+        self._gallery.clear()
+        turns = enumerate(self._turns)
+        for index, turn in turns:
+            if row > 0 and index != row - 1:
+                continue
+            for relative in turn["images"]:
+                path = self._history.resolve(relative)
+                if path is None:
+                    continue
+                icon = _image_icon(path, 140)
+                item = QListWidgetItem(icon, path.name + ("（缺失）" if icon.isNull() else ""))
+                item.setData(Qt.ItemDataRole.UserRole, (index, relative))
+                self._gallery.addItem(item)
+        self._update_painter_controls()
+
+    def _show_references(self, selected=-1):
+        self._reference_list.blockSignals(True)
+        self._reference_list.clear()
+        if self._base and self._supports_refs:
+            path = self._history.resolve(self._base)
+            item = QListWidgetItem(_image_icon(path, 84), f"底图 · {Path(self._base).name}")
+            item.setData(Qt.ItemDataRole.UserRole, self._base)
+            self._reference_list.addItem(item)
+        for ref in self._references:
+            path = self._history.resolve(ref["path"])
+            item = QListWidgetItem(_image_icon(path, 84), ref["label"])
+            item.setData(Qt.ItemDataRole.UserRole, ref["path"])
+            self._reference_list.addItem(item)
+        self._reference_list.setCurrentRow(selected)
+        self._reference_list.blockSignals(False)
+        self._reference_list.setVisible(self._reference_list.count() > 0)
+        self._update_painter_controls()
+
+    def _preview_reference(self, item):
+        path = self._history.resolve(item.data(Qt.ItemDataRole.UserRole))
+        icon = _image_icon(path, 720)
+        if icon.isNull():
+            self._status.setText("这张参考图无法预览。")
+            return
+        dialog = QDialog(self)
+        dialog.setWindowTitle(item.text())
+        layout = QVBoxLayout(dialog)
+        label = QLabel()
+        label.setPixmap(icon.pixmap(QSize(720, 540)))
+        label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(label)
+        close = QPushButton("关闭")
+        close.clicked.connect(dialog.accept)
+        layout.addWidget(close)
+        dialog.exec()
+
+    def _update_painter_controls(self, *_):
+        idle = self._thread is None
+        has_base = bool(self._base and self._supports_refs)
+        count = len(self._references) + int(has_base)
+        row = self._reference_list.currentRow()
+        self._b_refs.setEnabled(idle and self._supports_refs and count < REFERENCE_LIMIT)
+        self._b_remove.setEnabled(idle and 0 <= row < count)
+        self._b_ref_up.setEnabled(idle and row > int(has_base))
+        self._b_ref_down.setEnabled(idle and int(has_base) <= row < count - 1)
+        self._b_use_result.setEnabled(idle and self._gallery.currentItem() is not None)
+        self._b_use_result.setText("用所选成图继续" if self._supports_refs else "按所选成图的描述继续")
+        self._b_new.setEnabled(idle)
+        self._b_gen.setEnabled(idle)
+        self._b_gen.setText("发送修改要求" if self._active_turn is not None else "生成并入库")
+        if self._supports_refs:
+            note = f"参考图 {count}/{REFERENCE_LIMIT}"
+            if has_base:
+                note += f" · 底图：{Path(self._base).name}"
+            elif self._active_turn is not None:
+                note += " · 当前按描述继续。可以从成图中选底图。"
+        else:
+            note = "当前画师通道或模型只支持按描述继续，无法使用参考图。"
+        self._source_note.setText(note)
+
+    def _import_references(self):
+        paths, _ = QFileDialog.getOpenFileNames(
+            self, "导入参考图", "", "图片 (*.png *.jpg *.jpeg *.webp)")
+        messages = []
+        for source in paths:
+            if len(self._references) + int(bool(self._base)) >= REFERENCE_LIMIT:
+                messages.append(f"一轮最多使用 {REFERENCE_LIMIT} 张图，其余未导入。")
+                break
+            try:
+                ref = self._history.import_reference(source)
+            except (OSError, ValueError) as exc:
+                messages.append(str(exc))
+                continue
+            if not any(existing["path"] == ref["path"] for existing in self._references):
+                self._references.append(ref)
+        self._show_references()
+        if paths:
+            self._status.setText("；".join(messages) if messages else "参考图已加入。")
+            self._save_painter_history()
+
+    def _remove_reference(self):
+        row = self._reference_list.currentRow()
+        if row < 0:
+            return
+        if self._base and self._supports_refs:
+            if row == 0:
+                self._base = ""
+                self._show_references()
+                self._save_painter_history()
+                return
+            row -= 1
+        self._references.pop(row)
+        self._show_references()
+        self._save_painter_history()
+
+    def _move_reference(self, offset):
+        first = int(bool(self._base and self._supports_refs))
+        row = self._reference_list.currentRow() - first
+        dest = row + offset
+        if 0 <= row < len(self._references) and 0 <= dest < len(self._references):
+            self._references[row], self._references[dest] = self._references[dest], self._references[row]
+            self._show_references(dest + first)
+            self._save_painter_history()
+
+    def _restore_painter_fields(self, turn):
+        index = self._cat.findData(turn.get("category"))
+        if index >= 0:
+            self._cat.setCurrentIndex(index)
+        style = self._style.findData(turn.get("style"))
+        if style >= 0:
+            self._style.setCurrentIndex(style)
+        name = turn.get("name")
+        if isinstance(name, str):
+            self._name.setText(name)
+
+    def _use_result(self, *_):
+        current = self._gallery.currentItem()
+        if self._thread is not None or current is None:
+            return
+        index, relative = current.data(Qt.ItemDataRole.UserRole)
+        path = self._history.resolve(relative)
+        if self._supports_refs:
+            if path is None or not path.is_file():
+                self._status.setText("这张成图已不在素材库，请选择其他底图。")
+                return
+            if len(self._references) >= REFERENCE_LIMIT:
+                self._status.setText("参考图已经有三张。先移除一张再选底图。")
+                return
+        self._base = relative if self._supports_refs else ""
+        self._active_turn = index
+        self._restore_painter_fields(self._turns[index])
+        self._show_references()
+        self._status.setText("已选好，输入接下来的修改要求。")
+        self._save_painter_history()
+
+    def _new_image(self):
+        self._active_turn = None
+        self._base = ""
+        self._references.clear()
+        self._name.clear()
+        self._brief.clear()
+        self._show_references()
+        self._status.setText("可以输入新描述，或导入参考图。")
+        self._save_painter_history()
 
     def _sync_preset(self):
         cat = self._cat.currentData() or "bg"
@@ -787,6 +1271,15 @@ class PainterDialog(QDialog):
             return
         if self._thread is not None and self._thread.isRunning():
             return
+        if self._references and not self._supports_refs:
+            self._status.setText("当前通道不支持参考图。请先移除参考图，或切回支持参考图的模型。")
+            return
+        source_paths = ([self._base] if self._base and self._supports_refs else []) + [
+            ref["path"] for ref in self._references]
+        references = [self._history.resolve(path) for path in source_paths]
+        if any(path is None or not path.is_file() for path in references):
+            self._status.setText("有参考图已找不到。请移除后重新导入。")
+            return
         name = self._name.text().strip() or ("AI_" + brief[:12])
         seed_text = self._seed.text().strip()
         seed = None
@@ -798,15 +1291,26 @@ class PainterDialog(QDialog):
                 return
         cat = self._cat.currentData() or "bg"
         meta = PAINTER_PRESETS[cat]
+        prior = self._turns[self._active_turn]["instructions"] if self._active_turn is not None else []
+        instructions = [text for text in prior if isinstance(text, str)] + [brief]
+        if len(instructions) == 1:
+            request = brief
+        else:
+            previous = "；".join(instructions[-5:-1])
+            request = f"先前描述与修改：{previous}。本轮修改（优先执行）：{brief}。"
+            if self._base and self._supports_refs:
+                request += "以第一张参考图为底图，保留本轮未要求更改的细节。"
+        style = self._style.currentData()
+        self._submission = {"request": brief, "instructions": instructions,
+                            "references": source_paths, "category": cat, "style": style,
+                            "name": name}
         self._status.setText("画师正在出图……（云端任务可能要十几秒）")
-        self._b_gen.setEnabled(False)
-        self._cat.setEnabled(False)
-        self._transparent.setEnabled(False)
         thread = QThread(self)
         worker = PainterWorker(self.settings, self.editor.assets, cat, name,
-                               brief, self._style.currentData(),
+                               request, style,
                                meta["size"], self._n.value(), seed,
-                               self._transparent.isChecked() and meta["transparent"])
+                               self._transparent.isChecked() and meta["transparent"],
+                               references=references)
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
         worker.progress.connect(self._status.setText)
@@ -819,41 +1323,40 @@ class PainterDialog(QDialog):
         thread.finished.connect(thread.deleteLater)
         thread.finished.connect(self._thread_done)
         self._thread, self._worker = thread, worker
+        self._set_painter_fields_enabled(False)
+        self._update_painter_controls()
         PainterWorker._alive.append(worker)
         thread.start()
+
+    def _set_painter_fields_enabled(self, enabled):
+        for widget in (self._brief, self._name, self._style, self._cat, self._n, self._seed):
+            widget.setEnabled(enabled)
+        self._transparent.setEnabled(enabled and PAINTER_PRESETS[self._cat.currentData()]["transparent"])
 
     def _thread_done(self):
         self._thread = None
         self._worker = None
-        self._b_gen.setEnabled(True)
-        self._cat.setEnabled(True)
-        self._sync_preset()
+        self._submission = None
+        self._set_painter_fields_enabled(True)
+        self._update_painter_controls()
 
     def _on_done(self, paths, notes):
-        valid = []
-        for p in paths:
-            pm = QPixmap(p)
-            if pm.isNull():
-                notes.append(f"{Path(p).name} 不是可识别图片，已删除")
-                try:
-                    Path(p).unlink()
-                except Exception:
-                    pass
-                continue
-            pm.save(str(p), "PNG")       # 统一转成真正的 PNG（云端可能回 JPEG）
-            valid.append(p)
-            self._gallery.addItem(QListWidgetItem(QIcon(pm), Path(p).name))
+        if paths and self._submission is not None:
+            images = [self._history.relative(path) for path in paths]
+            self._turns.append(dict(self._submission, images=images))
+            self._active_turn = len(self._turns) - 1
+            self._name.setText(self._submission["name"])
+            if self._supports_refs:
+                self._base = images[0] if len(images) == 1 and len(self._references) < REFERENCE_LIMIT else ""
+            self._brief.clear()
+            self._show_painter_history()
+            self._show_references()
         self._status.setText(
-            f"已入库 {len(valid)} 张。" + ("；".join(notes) if notes else ""))
-        for attr in ("_shelf_char", "_shelf_bg"):
-            shelf = getattr(self.editor, attr, None)
-            if shelf is not None:
-                try:
-                    shelf.reload(self.editor.assets)
-                except Exception:
-                    pass
-        if valid:
-            self.editor.say(f"AI 画师已入库 {len(valid)} 张素材。")
+            f"已入库 {len(paths)} 张。" + ("；".join(notes) if notes else ""))
+        if paths:
+            _refresh_ai_shelves(self.editor)
+            self._save_painter_history()
+            self.editor.say(f"AI 画师已入库 {len(paths)} 张素材。")
 
     def _on_fail(self, msg):
         self._status.setText("这次没画成：" + msg)

@@ -33,5 +33,6 @@ venv/
 *.building/
 *.previous/
 projects/**/saves/
+projects/**/.ai/
 project.broken-*.json
 project.json.broken-*

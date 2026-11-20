@@ -493,7 +493,7 @@ def _run_smoke():
             "", "导演提示词：只用导入素材模式含目录与禁用缺件规则"))
         results.append(expect(
             "允许画师补素材" in p_gen and "needs_assets" in p_gen
-            and "不要直接引用不存在的文件" in p_gen,
+            and "need:A1" in p_gen and "char_bust" in p_gen,
             "", "导演提示词：允许生图模式含 needs_assets 协议"))
         gm = GraphModel()
         GraphModel.ensure_opening(gm)

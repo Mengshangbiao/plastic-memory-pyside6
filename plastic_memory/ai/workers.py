@@ -1,8 +1,13 @@
 """Qt background workers for writing, directing, and image generation."""
 
+from pathlib import Path
+
+from PySide6.QtGui import QImage
+
 from plastic_memory.ai import client as ai_client
 from plastic_memory.ai.client import (
     NODES_SYSTEM,
+    OUTLINE_REVISION_SYSTEM,
     OUTLINE_SYSTEM,
     painter_prompt,
     parse_ai_nodes,
@@ -71,6 +76,49 @@ def unique_asset_path(assets, cat, stem, index=0):
     return path
 
 
+def paint_assets(settings, assets, category, stem, brief, style, size, n,
+                 seed, transparent, progress, references=()):
+    """Generate and save images for both the painter and director queues."""
+    prompt = painter_prompt(category, brief, style)
+    progress("正在提交画师任务……")
+    options = {"references": references} if references else {}
+    blobs = ai_client.generate_images(settings, prompt, size=size, n=n, seed=seed,
+                                      **options)
+    progress(f"收到 {len(blobs)} 张，正在入库……")
+    paths, notes = [], []
+    cat = PAINTER_PRESETS[category]["cat"]
+    for index, blob in enumerate(blobs):
+        image = QImage.fromData(blob)
+        if image.isNull():
+            notes.append(f"第 {index + 1} 张不是可读取的图片。")
+            continue
+        try:
+            path = unique_asset_path(assets, cat, stem, index)
+            temp = path.with_suffix(".tmp")
+            try:
+                if not image.save(str(temp), "PNG"):
+                    raise OSError("无法保存 PNG")
+                if transparent and cat in MATTING_CATS:
+                    # Keep the valid PNG intact if optional matting fails.
+                    matte = temp.with_suffix(".matting.png")
+                    try:
+                        matte.write_bytes(temp.read_bytes())
+                        matte_image_file(matte, "isnet-anime")
+                        matte.replace(temp)
+                    except Exception as exc:
+                        notes.append(f"{path.name} 没抠图（{exc}）")
+                    finally:
+                        matte.unlink(missing_ok=True)
+                temp.replace(path)
+            finally:
+                temp.unlink(missing_ok=True)
+        except OSError as exc:
+            notes.append(f"第 {index + 1} 张入库失败：{exc}")
+            continue
+        paths.append(str(path))
+    return paths, notes
+
+
 class PainterWorker(QObject):
     """后台画师：千问出图 → 落盘 →（立绘/道具）rembg 抠图。"""
 
@@ -80,7 +128,7 @@ class PainterWorker(QObject):
     _alive = []
 
     def __init__(self, settings, assets, category, stem, brief,
-                 style, size, n, seed, transparent):
+                 style, size, n, seed, transparent, references=()):
         super().__init__()
         self._settings = settings
         self._assets = assets
@@ -92,31 +140,15 @@ class PainterWorker(QObject):
         self._n = n
         self._seed = seed
         self._transparent = transparent
+        self._references = tuple(references)
 
     @Slot()
     def run(self):
         try:
-            prompt = painter_prompt(self._category, self._brief, self._style)
-            self.progress.emit("正在提交画师任务……")
-            blobs = ai_client.generate_images(self._settings, prompt, size=self._size,
-                                    n=self._n, seed=self._seed)
-            self.progress.emit(f"收到 {len(blobs)} 张，正在入库……")
-            paths, notes = [], []
-            for i, blob in enumerate(blobs):
-                path = unique_asset_path(self._assets,
-                                         PAINTER_PRESETS[self._category]["cat"],
-                                         self._stem, i)
-                try:
-                    path.write_bytes(blob)
-                except Exception as exc:
-                    raise RuntimeError(f"图片写不进 {path}：{exc}")
-                if self._transparent and \
-                        PAINTER_PRESETS[self._category]["cat"] in MATTING_CATS:
-                    try:
-                        matte_image_file(path, "isnet-anime")
-                    except Exception as exc:
-                        notes.append(f"{path.name} 没抠图（{exc}）")
-                paths.append(str(path))
+            paths, notes = paint_assets(
+                self._settings, self._assets, self._category, self._stem,
+                self._brief, self._style, self._size, self._n, self._seed,
+                self._transparent, self.progress.emit, self._references)
             self.done.emit(paths, notes)
         except Exception as exc:
             self.failed.emit(str(exc))
@@ -127,10 +159,43 @@ class PainterWorker(QObject):
                 pass
 
 
+class DirectorPaintWorker(QObject):
+    """Process each selected need independently, keeping partial success."""
+
+    progress = Signal(str)
+    result = Signal(str, str, str)  # need id, resulting filename, notes or error
+    done = Signal()
+
+    def __init__(self, settings, assets, jobs):
+        super().__init__()
+        self.settings = settings
+        self.assets = assets
+        self.jobs = jobs
+
+    @Slot()
+    def run(self):
+        try:
+            for index, job in enumerate(self.jobs, 1):
+                prefix = f"{index}/{len(self.jobs)} · {job['name']}："
+                preset = PAINTER_PRESETS[job["kind"]]
+                try:
+                    paths, notes = paint_assets(
+                        self.settings, self.assets, job["kind"], job["name"], job["brief"],
+                        "日系赛璐璐", preset["size"], 1, None, preset["transparent"],
+                        lambda message: self.progress.emit(prefix + message))
+                    filename = Path(paths[0]).name if paths else ""
+                    note = "；".join(notes) or ("" if filename else "画师没有返回可用图片。")
+                except Exception as exc:
+                    filename, note = "", str(exc)
+                self.result.emit(job["id"], filename, note)
+        finally:
+            self.done.emit()
+
+
 class AiStoryWorker(QObject):
     """后台 AI 任务线程体（与抠图线程同款三件套防崩溃）。
 
-    task="outline"：text → 故事线 Markdown；
+    task="outline"/"revise"：初稿或修改上下文 → 故事线 Markdown；
     task="nodes"：故事线 Markdown → 节点 JSON（已 parse_ai_nodes 校验）。
     """
 
@@ -166,10 +231,14 @@ class AiStoryWorker(QObject):
 
     def _run(self):
         try:
-            if self._task == "outline":
-                md, reasoning = ai_client.ai_chat(self._settings, self._payload, OUTLINE_SYSTEM)
+            if self._task in ("outline", "revise"):
+                system = OUTLINE_REVISION_SYSTEM if self._task == "revise" else OUTLINE_SYSTEM
+                md, reasoning = ai_client.ai_chat(self._settings, self._payload, system)
                 self.thought.emit(reasoning or "")
-                self.outlined.emit(md if md and md.strip() else "（AI 返回为空，请重试）")
+                if isinstance(md, str) and md.strip():
+                    self.outlined.emit(md.strip())
+                else:
+                    self.failed.emit("AI 返回为空，请重试。")
             else:
                 raw, reasoning = ai_client.ai_chat(self._settings, self._payload, NODES_SYSTEM)
                 self.thought.emit(reasoning or "")
@@ -190,9 +259,8 @@ def _start_ai_worker(dialog, task, payload):
     worker = AiStoryWorker(task, dialog.shell.settings, payload)
     worker.moveToThread(thread)
     thread.started.connect(worker.run)
-    fn = dialog._ai_done if task == "outline" else dialog._ai_nodes
-    worker.outlined.connect(fn)
-    worker.noded.connect(fn)
+    worker.outlined.connect(dialog._ai_done)
+    worker.noded.connect(dialog._ai_nodes)
     worker.failed.connect(dialog._ai_fail)
     if hasattr(dialog, "_ai_thought"):
         worker.thought.connect(dialog._ai_thought)

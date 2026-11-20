@@ -1,9 +1,12 @@
 """Asset catalogs, director-plan validation, compilation, and insertion."""
 
+from copy import deepcopy
 from pathlib import Path
 import json
+import re
 
 from plastic_memory.constants import NARRATOR
+from plastic_memory.ai.config import PAINTER_PRESETS
 from plastic_memory.core.stage import _stage_image, default_event_props
 from plastic_memory.runtime.appearance import APPEAR_LABELS
 
@@ -168,6 +171,82 @@ def _need_asset(needs, cat, brief, where):
     if not any(n.get("cat") == cat and n.get("brief") == item["brief"]
                for n in needs):
         needs.append(item)
+
+
+def prepare_director_assets(plan, catalog, bindings):
+    """Resolve exact generated filenames on a copy before ordinary validation.
+
+    Pending references stay intact on the original plan. A copied plan omits
+    pending visuals so a user can preview it or explicitly insert without them.
+    """
+    prepared = deepcopy(plan)
+    definitions = {}
+    warnings = []
+    raw_needs = prepared.pop("needs_assets", [])
+    for entry in raw_needs if isinstance(raw_needs, list) else []:
+        if not isinstance(entry, dict):
+            continue
+        need_id = str(entry.get("id") or "").strip()
+        kind = str(entry.get("kind") or "").strip()
+        brief = str(entry.get("brief") or "").strip()
+        if not need_id:
+            # Preserve legacy, unlinked requests for the missing-material notice.
+            prepared.setdefault("needs_assets", []).append(entry)
+            continue
+        if (not re.fullmatch(r"[A-Za-z0-9_-]{1,24}", need_id)
+                or kind not in PAINTER_PRESETS or not brief):
+            warnings.append(f"缺件 {need_id} 的类别或描述无效。")
+            continue
+        if need_id in definitions:
+            warnings.append(f"缺件编号 {need_id} 重复，采用第一项。")
+            continue
+        definitions[need_id] = {
+            "id": need_id, "kind": kind, "brief": brief,
+            "name": str(entry.get("name") or brief[:16]).strip() or need_id,
+            "uses": [],
+        }
+
+    def resolve(value, kind, where):
+        need_id = value.removeprefix("need:").strip()
+        entry = definitions.get(need_id)
+        if not entry or entry["kind"] != kind:
+            warnings.append(f"{where}：缺件 {need_id or '（无编号）'} 未定义或类别不匹配")
+            return ""
+        entry["uses"].append(where)
+        filename = bindings.get(need_id, "")
+        return filename if catalog_has(catalog, PAINTER_PRESETS[kind]["cat"], filename) else ""
+
+    for scene_index, scene in enumerate(prepared.get("scenes") or [], 1):
+        if not isinstance(scene, dict):
+            continue
+        where = f"{scene.get('id') or f'S{scene_index}'}「{scene.get('label') or '未命名'}」"
+        bg = scene.get("bg")
+        if isinstance(bg, str) and bg.startswith("need:"):
+            scene["bg"] = resolve(bg, "bg", where + "背景")
+        for beat_index, beat in enumerate(scene.get("beats") or [], 1):
+            if not isinstance(beat, dict) or not str(beat.get("text") or "").strip():
+                continue
+            shots = []
+            for shot_index, shot in enumerate(beat.get("shots") or [], 1):
+                if not isinstance(shot, dict):
+                    continue
+                asset = shot.get("asset")
+                if isinstance(asset, str) and asset.startswith("need:"):
+                    frame = DIRECTOR_FRAMES.get(str(shot.get("frame") or ""), {})
+                    kind = {"full": "char_full", "bust": "char_bust"}.get(
+                        frame.get("rig"), frame.get("cat"))
+                    spot = f"{where}第 {beat_index} 段第 {shot_index} 镜"
+                    filename = resolve(asset, kind, spot)
+                    if not filename:
+                        continue
+                    # An explicit generated file must win over catalog fallback
+                    # by character name, expression, or default costume.
+                    shot.pop("char", None)
+                    shot["asset"] = filename
+                shots.append(shot)
+            beat["shots"] = shots
+    jobs = [entry for entry in definitions.values() if entry["uses"]]
+    return prepared, jobs, warnings
 
 
 def validate_director_plan(plan, catalog):
@@ -346,7 +425,9 @@ def validate_director_plan(plan, catalog):
                     sh["char"] = char
                     sh["asset"] = got
                 elif asset:
-                    if catalog_has(catalog, "char", asset) or catalog_char(catalog, asset):
+                    if catalog_has(catalog, cat, asset):
+                        pass  # Prefer the category of the explicitly requested frame.
+                    elif catalog_has(catalog, "char", asset) or catalog_char(catalog, asset):
                         cat = "char"
                         if not catalog_has(catalog, "char", asset):
                             # AI 用角色名填了 asset
@@ -675,8 +756,16 @@ def director_system_prompt(catalog, allow_generated=False):
     if allow_generated:
         asset_rule = (
             "【素材来源：允许画师补素材】\n"
-            "只能引用下面目录里真实存在的文件名；确实需要但目录没有的场景/角色/道具，"
-            "写进 needs_assets（cat/brief/for），画师会补。补上之前不要直接引用不存在的文件。")
+            "已有图片用素材目录里的文件名；缺图用编号引用。"
+            "例如场景 bg 写 \"need:A1\"，镜头 asset 写 \"need:A2\"。"
+            "每个编号在 needs_assets 中定义一次，例如 "
+            '{"id":"A1","kind":"bg","name":"雨夜小巷","brief":"积水反光的狭窄小巷，冷蓝夜色"}。'
+            "kind 只能是 bg、char_full、char_bust、item，必须与引用位置相符。"
+            "场景背景及 bg_full 用 bg，char_close 用 char_bust，其余角色镜头用 char_full，"
+            "item_center 用 item。角色素材 name 写角色名，半身图追加「_半身」，"
+            "表情差分可再追加「_表情名」。brief 写明外观、服装、表情和构图。"
+            "每个缺件都必须在场景背景或至少一个镜头中引用。同一图片跨场复用时使用同一编号。"
+            "需要全新角色时，把该角色加入 cast，保留其说话人和镜头。音乐和音效只选目录已有素材。")
     else:
         asset_rule = (
             "【素材来源：只用已导入素材】\n"
@@ -701,7 +790,7 @@ enter: none | fade | fly_left | fly_right | fly_up | fly_down | zoom | shake | b
 motion: push_in | pull_out | step_left | step_right | fade_out | expr:<表情>
 
 【硬约束】
-1. 每个 beat 只有一个 speaker；旁白写动作与环境，说话人必须在素材目录的角色里。
+1. 每个 beat 只有一个 speaker；旁白写动作与环境，说话人必须在 cast 里。只用已导入素材时，cast 也必须来自素材目录。
 2. 每个 beat 文本 ≤ 60 字；一场 6–12 个 beat。
 3. 一个 beat 最多 2 个镜头；同屏最多 2 个角色；特写 char_close 必须用半身图。
 4. BGM 只在场景开头切换，其余场景写 "continue"；背景没有继承，换场请写具体背景文件名。

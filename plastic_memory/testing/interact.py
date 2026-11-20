@@ -1160,7 +1160,7 @@ def _run_interact():
            "对话框数值→预览框反向同步")
 
 
-    # -- AI 剧情助手：mock 全链路（设置→梳理→MD落盘→生成→预览→插入画布） ----
+    # -- AI 剧情助手：mock 全链路（梳理 → 预览草稿 → 采用 → 预览节点 → 插入） ----
     ai_dlg = AiStoryDialog(shell.editor, shell.editor)
     ai_dlg.show()
     app.processEvents()
@@ -1357,23 +1357,20 @@ def _run_interact():
         "edges": [["E1", "C1"], ["C1", "END1"]]}, ensure_ascii=False)
     def _fake_chat(settings, user_text, system_text, timeout=180):
         """mock 返回 (content, reasoning)：与改造后的 ai_chat 签名一致。"""
-        if system_text is OUTLINE_SYSTEM:
+        if system_text in (OUTLINE_SYSTEM, ai_client.OUTLINE_REVISION_SYSTEM):
             return md_fake, "先理人物，再排事件顺序。"
         return json_fake, ""
 
     with patch.object(ai_client, "ai_chat", _fake_chat):
         md_path = ai_outline_md_path(demo_fn)
-        try:
-            md_path.unlink()
-        except Exception:
-            pass
         ai_dlg._do_outline()
-        for _i in range(60):                      # 线程异步：轮询等待落盘
+        for _i in range(60):
             _wait(app, 200)
-            if md_path.exists() or "出错了" in ai_dlg._status.text():
+            if not ai_dlg._running:
                 break
+        ai_dlg._b_adopt.click()
         expect(md_path.exists() and "修改指南" in md_path.read_text("utf-8"),
-               "AI梳理：故事线.md 落盘工程目录且内嵌修改指南")
+               "AI梳理：采用后故事线.md 落盘工程目录且内嵌修改指南")
         expect(ai_dlg._think_box.isVisibleTo(ai_dlg)
                and "先理人物" in ai_dlg._think.toPlainText(),
                "AI思考过程：有 reasoning_content 时展示区出现并填入内容")

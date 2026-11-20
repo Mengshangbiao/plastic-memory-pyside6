@@ -38,6 +38,23 @@ OUTLINE_SYSTEM = """你是视觉小说的剧情整理师。用户会给你一段
 · 梳理时保持用户原意与顺序，可补全明显缺失的衔接句，但不虚构用户没写的大情节。
 · 每个事件 2-6 段为宜；台词精炼。整体是"可以直接照着做游戏"的骨架。"""
 
+
+def story_revision_prompt(draft, recent_requests, request):
+    """Carry the working draft and recent instructions through all text channels."""
+    return json.dumps({
+        "任务": "按本轮要求修订当前故事线，只改请求涉及的内容。"
+                "本轮要求优先于旧要求。输出完整 Markdown，保留未改动的角色、台词和分支。",
+        "当前故事线": draft,
+        "之前的要求": recent_requests[-4:],
+        "本轮要求": request,
+    }, ensure_ascii=False)
+
+
+OUTLINE_REVISION_SYSTEM = OUTLINE_SYSTEM + (
+    "\n这是在修订一份已经存在的故事线。用户本轮明确要求的改动，包括已定的人物、"
+    "事件、台词和结局，优先于以上初稿约束。保留无关内容，输出完整的新版 Markdown，"
+    "不要只给修改建议或列出差异。")
+
 NODES_SYSTEM = """你是视觉小说节点生成器。用户会给你一份 Markdown 故事线（用户可能已修改过），
 请把它转换成严格 JSON，只输出 JSON 本身（不要任何解释、不要 Markdown 代码围栏）。
 
@@ -206,7 +223,7 @@ def parse_image_task(data):
 
 
 def generate_images(settings, prompt, size="1664x928", n=1, seed=None,
-                    negative="", timeout=180, poll_s=1.5, model=None):
+                    negative="", timeout=180, poll_s=1.5, model=None, references=()):
     """调用画师后端出图，返回 [图片字节, ...]。纯 urllib，可被 mock 测试。"""
     import time
     import urllib.request
@@ -222,6 +239,8 @@ def generate_images(settings, prompt, size="1664x928", n=1, seed=None,
     if not base:
         raise RuntimeError("画师接口地址是空的，请到设置里填写。")
     model_name = model or cfg["model"] or conf["model"]
+    if references and not painter_supports_references(settings, model_name):
+        raise RuntimeError("当前画师通道或模型不支持参考图。请切换到千问图像 3.0 或 2.1。")
     mode = conf.get("api_mode", "openai_image")
     headers = {"Content-Type": "application/json",
                "Authorization": f"Bearer {cfg['key']}"}
@@ -241,6 +260,12 @@ def generate_images(settings, prompt, size="1664x928", n=1, seed=None,
     else:
         payload = image_request_payload(model_name, prompt, size, n, seed,
                                         negative)
+        if references:
+            from plastic_memory.ai.history import REFERENCE_LIMIT, reference_data_url
+            if len(references) > REFERENCE_LIMIT:
+                raise RuntimeError(f"一轮最多使用 {REFERENCE_LIMIT} 张参考图。")
+            images = [reference_data_url(path) for path in references]
+            payload["image"] = images[0] if len(images) == 1 else images
     submit_url = base + conf.get("submit_path", "/images/generations")
     req = urllib.request.Request(
         submit_url, data=json.dumps(payload).encode("utf-8"), headers=headers)
@@ -292,6 +317,12 @@ def generate_images(settings, prompt, size="1664x928", n=1, seed=None,
         except Exception as exc:
             raise RuntimeError(f"图片下载失败：{exc}")
     return blobs
+
+
+def painter_supports_references(settings, model=None):
+    cfg = ai_role_cfg(settings, "painter")
+    return cfg["provider"] == "qwen" and (model or cfg["model"]).startswith(
+        ("qwen-image-3.0", "qwen-image-2.1"))
 
 
 def _ai_http_hint(err, provider):
