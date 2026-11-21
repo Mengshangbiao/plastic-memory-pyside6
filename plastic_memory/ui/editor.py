@@ -394,6 +394,13 @@ class EditorPage(QWidget):
         sl.addWidget(self._counts)
         sl.addSpacing(18)
         sl.addWidget(self._msg, 1)
+        self._btn_delete_selection = QPushButton("删除选中")
+        self._btn_delete_selection.setObjectName("btnGhost")
+        self._btn_delete_selection.setToolTip("右键拖动框选节点或连线，再点击这里或按 Delete。")
+        self._btn_delete_selection.setEnabled(False)
+        self._btn_delete_selection.clicked.connect(self.scene.delete_selection)
+        self.scene.selectionChanged.connect(self._refresh_delete_selection)
+        sl.addWidget(self._btn_delete_selection)
         root.addWidget(status)
 
         self._toast = QLabel(self)
@@ -692,6 +699,21 @@ class EditorPage(QWidget):
             return
         self._counts.setText(
             f"节点 {len(self.model.nodes)} · 连线 {len(self.model.edges)}")
+
+    def _refresh_delete_selection(self):
+        self._btn_delete_selection.setEnabled(self.scene.has_deletable_selection())
+
+    def apply_canvas_change(self, change):
+        """Finish pending edits and give a bulk canvas operation its own undo step."""
+        self._undo_timer.stop()
+        self._commit_undo()
+        result = change()
+        if result:
+            self.scene._sync_all()
+            self.mark_dirty()
+            self._undo_timer.stop()
+            self._commit_undo()
+        return result
 
     # -- 撤销 / 重做（快照式：把整份工程 JSON 入栈，误操作可回退） -----------
     def _snapshot(self):

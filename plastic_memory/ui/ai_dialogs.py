@@ -25,6 +25,7 @@ from plastic_memory.ai.workers import (
     _start_ai_worker,
 )
 from plastic_memory.constants import ACCENT, FONT_UI, HAIRLINE, NARRATOR, PANEL, TEXT_MAIN
+from plastic_memory.core.flow_layout import appended_flow_positions
 from plastic_memory.qt import (
     QCheckBox,
     QComboBox,
@@ -413,47 +414,24 @@ class AiStoryDialog(QDialog):
                 if c != NARRATOR and c not in chars:
                     chars.append(c)
 
-        # 排版：从现有节点右侧空区起，按 BFS 层次横向展开
-        xs = [n["x"] for n in model.nodes.values()] or [0]
-        x0 = max(xs) + 380
-        outs = {a for a, b in plan["edges"]}
-        indeg = {n["id"]: 0 for n in plan["nodes"]}
-        for a, b in plan["edges"]:
-            indeg[b] += 1
-        level = {n["id"]: 0 for n in plan["nodes"]}
-        frontier = [i for i in indeg if indeg[i] == 0]
-        seen = set(frontier)
-        while frontier:
-            nxt = []
-            for i in frontier:
-                for a, b in plan["edges"]:
-                    if a == i and b not in seen:
-                        level[b] = level[a] + 1
-                        seen.add(b)
-                        nxt.append(b)
-            frontier = nxt
-        by_level = {}
+        scene = self.editor.scene
+        positions = appended_flow_positions(
+            model.nodes, (n["id"] for n in plan["nodes"]), plan["edges"],
+            width=scene.layout_width())
         for n in plan["nodes"]:
-            by_level.setdefault(level[n["id"]], []).append(n)
-
-        for lv in sorted(by_level):
-            group = by_level[lv]
-            for i, n in enumerate(group):
-                x = x0 + lv * 340
-                y = 450 + (i - (len(group) - 1) / 2) * (260 if len(group) > 1 else 0)
-                y = max(80.0, min(900.0, y))
-                nid = model.add_node(n["type"], x, y, label=n["label"])
-                rec = model.nodes[nid]
-                if n["segments"]:
-                    rec["segments"] = json.loads(json.dumps(n["segments"]))
-                if n["type"] in ("事件", "结局") and n.get("event_props"):
-                    rec["event_props"] = dict(n["event_props"])
-                if n["type"] == "选项":
-                    if n.get("choice_text"):
-                        rec["choice_text"] = n["choice_text"]
-                    if n.get("btn_text"):
-                        rec["btn_text"] = n["btn_text"]
-                id_map[n["id"]] = nid
+            x, y = positions[n["id"]]
+            nid = model.add_node(n["type"], x, y, label=n["label"])
+            rec = model.nodes[nid]
+            if n["segments"]:
+                rec["segments"] = json.loads(json.dumps(n["segments"]))
+            if n["type"] in ("事件", "结局") and n.get("event_props"):
+                rec["event_props"] = dict(n["event_props"])
+            if n["type"] == "选项":
+                if n.get("choice_text"):
+                    rec["choice_text"] = n["choice_text"]
+                if n.get("btn_text"):
+                    rec["btn_text"] = n["btn_text"]
+            id_map[n["id"]] = nid
 
         skipped = []
         for a, b in plan["edges"]:
@@ -869,8 +847,10 @@ class DirectorDialog(QDialog):
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
             return
-        res = insert_director_plan(self.editor.model, self._compiled)
-        self.editor.scene._sync_all()
+        scene = self.editor.scene
+        res = insert_director_plan(self.editor.model, self._compiled, layout_width=scene.layout_width())
+        scene._sync_all()
+        scene.reveal_layout_start(res["id_map"].values())
         self.editor.mark_dirty()
         n = len(res.get("id_map") or {})
         warn = res.get("warnings") or []

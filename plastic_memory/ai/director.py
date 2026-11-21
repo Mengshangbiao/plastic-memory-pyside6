@@ -7,6 +7,7 @@ import re
 
 from plastic_memory.constants import NARRATOR
 from plastic_memory.ai.config import PAINTER_PRESETS
+from plastic_memory.core.flow_layout import DEFAULT_FLOW_WIDTH, appended_flow_positions
 from plastic_memory.core.stage import _stage_image, default_event_props
 from plastic_memory.runtime.appearance import APPEAR_LABELS
 
@@ -827,7 +828,7 @@ motion: push_in | pull_out | step_left | step_right | fade_out | expr:<表情>
 只输出 JSON 本身。"""
 
 
-def insert_director_plan(model, compiled, connect_opening=True):
+def insert_director_plan(model, compiled, connect_opening=True, *, layout_width=DEFAULT_FLOW_WIDTH):
     """把 compile_director_plan 的结果写进 GraphModel，返回插入报告。
 
     报告 = {"id_map", "skipped_edges", "warnings", "first_node"}。
@@ -839,46 +840,22 @@ def insert_director_plan(model, compiled, connect_opening=True):
         return {"id_map": {}, "skipped_edges": [],
                 "warnings": list(compiled.get("errors") or ["没有可插入的节点"]),
                 "first_node": None}
-    ids = {n["id"] for n in nodes}
-    indeg = {nid: 0 for nid in ids}
-    for a, b in edges:
-        if a in indeg and b in indeg:
-            indeg[b] += 1
-    level = {nid: 0 for nid in ids}
-    frontier = [nid for nid in ids if indeg[nid] == 0]
-    seen = set(frontier)
-    while frontier:
-        nxt = []
-        for nid in frontier:
-            for a, b in edges:
-                if a == nid and b not in seen:
-                    level[b] = level[a] + 1
-                    seen.add(b)
-                    nxt.append(b)
-        frontier = nxt
-    by_level = {}
-    for n in nodes:
-        by_level.setdefault(level.get(n["id"], 0), []).append(n)
-    xs = [n["x"] for n in model.nodes.values()] or [0]
-    x0 = max(xs) + 380
+    positions = appended_flow_positions(model.nodes, (n["id"] for n in nodes), edges,
+                                       width=layout_width)
     id_map = {}
-    for lv in sorted(by_level):
-        group = by_level[lv]
-        for i, n in enumerate(group):
-            x = x0 + lv * 340
-            y = 450 + (i - (len(group) - 1) / 2) * (260 if len(group) > 1 else 0)
-            y = max(80.0, min(900.0, y))
-            nid = model.add_node(n["type"], x, y, label=n["label"])
-            rec = model.nodes[nid]
-            if n.get("segments"):
-                rec["segments"] = json.loads(json.dumps(n["segments"]))
-            if n["type"] in ("事件", "结局") and n.get("event_props"):
-                rec["event_props"] = dict(n["event_props"])
-            if n["type"] == "选项":
-                rec["choice_text"] = n.get("choice_text", "")
-                rec["btn_text"] = n.get("btn_text", "")
-                rec["require"] = list(n.get("require") or [])
-            id_map[n["id"]] = nid
+    for n in nodes:
+        x, y = positions[n["id"]]
+        nid = model.add_node(n["type"], x, y, label=n["label"])
+        rec = model.nodes[nid]
+        if n.get("segments"):
+            rec["segments"] = json.loads(json.dumps(n["segments"]))
+        if n["type"] in ("事件", "结局") and n.get("event_props"):
+            rec["event_props"] = dict(n["event_props"])
+        if n["type"] == "选项":
+            rec["choice_text"] = n.get("choice_text", "")
+            rec["btn_text"] = n.get("btn_text", "")
+            rec["require"] = list(n.get("require") or [])
+        id_map[n["id"]] = nid
     skipped = []
     for a, b in edges:
         if a not in id_map or b not in id_map:

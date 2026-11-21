@@ -21,7 +21,7 @@ from plastic_memory.ai.client import (
 from plastic_memory.ai.config import AI_PROVIDERS, ai_get_key, ai_resolve_provider, ai_role_cfg
 from plastic_memory.ai.workers import AiStoryWorker
 from plastic_memory.app import PlayerHost, Shell
-from plastic_memory.constants import ACCENT, NARRATOR, STAGE_H, STAGE_W
+from plastic_memory.constants import ACCENT, NARRATOR, NODE_W, STAGE_H, STAGE_W
 from plastic_memory.core.graph import GraphModel, sibling_options
 from plastic_memory.core.stage import (
     _stage_image,
@@ -34,6 +34,7 @@ from plastic_memory.qt import (
     QColor,
     QGraphicsScene,
     QLineEdit,
+    QMenu,
     QMessageBox,
     QPainter,
     QPixmap,
@@ -41,6 +42,7 @@ from plastic_memory.qt import (
     QPointF,
     QPushButton,
     QRectF,
+    QTimer,
     Qt,
 )
 from plastic_memory.runtime.player import _HistGItem, _LoadGItem, _SettingsGItem, _SkipGItem
@@ -1347,14 +1349,27 @@ def _run_interact():
                "## 人物\n- 小樱：测试角色\n\n## 事件：夜街\n"
                "1. （小樱）「今晚的月色真好。」\n→ 选项：跟上去\n\n"
                "## 结局：暖\n1. （旁白）故事结束。\n")
-    json_fake = json.dumps({
-        "title": "AI测试", "nodes": [
-            {"id": "E1", "type": "事件", "label": "夜街",
-             "segments": [{"char": "小樱", "text": "「今晚的月色真好。」"}]},
-            {"id": "C1", "type": "选项", "label": "分支", "btn_text": "跟上去"},
-            {"id": "END1", "type": "结局", "label": "暖",
-             "segments": [{"char": "旁白", "text": "故事结束。"}]}],
-        "edges": [["E1", "C1"], ["C1", "END1"]]}, ensure_ascii=False)
+    story_nodes = [
+        {"id": "E1", "type": "事件", "label": "夜街",
+         "segments": [{"char": "小樱", "text": "「今晚的月色真好。」"}]},
+        {"id": "C1", "type": "选项", "label": "分支", "btn_text": "跟上去"},
+        {"id": "E2", "type": "事件", "label": "巷口",
+         "segments": [{"char": "旁白", "text": "巷口亮起灯。"}]},
+        {"id": "END1", "type": "结局", "label": "暖",
+         "segments": [{"char": "旁白", "text": "故事结束。"}]},
+    ]
+    story_ids = [node["id"] for node in story_nodes]
+    json_fake = json.dumps({"title": "AI测试", "nodes": story_nodes,
+                            "edges": list(zip(story_ids, story_ids[1:]))}, ensure_ascii=False)
+
+    previous_page = shell.stack.currentWidget()
+    shell.stack.setCurrentWidget(shell.editor)
+    view = shell.editor.view
+    old_view_min_width = view.minimumWidth()
+    old_view_max_width = view.maximumWidth()
+    view.setFixedWidth(600)  # Two columns, so a four-node story must fold.
+    app.processEvents()
+
     def _fake_chat(settings, user_text, system_text, timeout=180):
         """mock 返回 (content, reasoning)：与改造后的 ai_chat 签名一致。"""
         if system_text in (OUTLINE_SYSTEM, ai_client.OUTLINE_REVISION_SYSTEM):
@@ -1377,7 +1392,8 @@ def _run_interact():
 
         n_nodes0 = len(shell.editor.model.nodes)
         n_edges0 = len(shell.editor.model.edges)
-        max_x0 = max(n["x"] for n in shell.editor.model.nodes.values())
+        old_nodes = {nid: (n["x"], n["y"]) for nid, n in shell.editor.model.nodes.items()}
+        max_y0 = max(y for _, y in old_nodes.values())
         chars0 = [c["name"] for c in shell.editor.model.characters]
         ai_dlg._do_nodes()
         for _i in range(60):
@@ -1385,7 +1401,7 @@ def _run_interact():
             if ai_dlg._plan is not None or "出错了" in ai_dlg._status.text():
                 break
         app.processEvents()
-        expect(ai_dlg._plan is not None and len(ai_dlg._plan["nodes"]) == 3
+        expect(ai_dlg._plan is not None and len(ai_dlg._plan["nodes"]) == 4
                and ai_dlg._tree.count() >= 4,
                "AI生成节点：MD→方案解析并填充预览列表")
         expect(not ai_dlg._think_box.isVisibleTo(ai_dlg)
@@ -1395,8 +1411,7 @@ def _run_interact():
         ai_dlg._insert_plan()
         app.processEvents()
         m = shell.editor.model
-        new_ids = set(m.nodes) - set(nid for nid in m.nodes
-                                     if m.nodes[nid]["x"] <= max_x0 + 1e-6)
+        new_ids = set(m.nodes) - old_nodes.keys()
         seg_ok = False
         for n in m.nodes.values():
             if n["label"] == "夜街" and n["segments"] \
@@ -1404,13 +1419,20 @@ def _run_interact():
                 seg_ok = True
         btn_ok = any(n.get("btn_text") == "跟上去" for n in m.nodes.values()
                      if n["type"] == "选项")
-        expect(len(m.nodes) == n_nodes0 + 3 and len(m.edges) == n_edges0 + 2
+        expect(len(m.nodes) == n_nodes0 + 4 and len(m.edges) == n_edges0 + 3
                and seg_ok and btn_ok,
-               "AI插入画布：3节点2连线落库，段落与选项文字正确")
+               "AI插入画布：4节点3连线落库，段落与选项文字正确")
         expect("小樱" in [c["name"] for c in m.characters]
-               and all(n["x"] > max_x0 for nid, n in m.nodes.items()
-                       if nid in new_ids),
-               "AI插入画布：人物自动入表，节点排在现有内容右侧")
+               and all(m.nodes[nid]["y"] > max_y0 for nid in new_ids)
+               and all((m.nodes[nid]["x"], m.nodes[nid]["y"]) == pos
+                       for nid, pos in old_nodes.items()),
+               "AI插入画布：新节点排在现有内容下方，保留旧节点坐标")
+        new_story = {m.nodes[nid]["label"]: m.nodes[nid] for nid in new_ids}
+        left, right, turn, finish = (new_story[label] for label in ("夜街", "分支", "巷口", "暖"))
+        expect(left["y"] == right["y"] < turn["y"] == finish["y"]
+               and left["x"] == finish["x"] < right["x"] == turn["x"]
+               and right["x"] - left["x"] + NODE_W <= view.viewport().width(),
+               "剧情助手：窄画布按当前宽度自动折行，第二行反向排列")
         # 清理：删新增节点、人物与故事线文件（不污染示例工程）
         for nid in list(new_ids):
             m.remove_node(nid)
@@ -1455,7 +1477,46 @@ def _run_interact():
     app.processEvents()
     expect(shell.settings.get("director_asset_mode") == "generate",
            "AI导演：素材来源选项落盘（只用导入 / 允许生图）")
-    ddir.reject()
+    director_editor = shell.editor
+    old_director_nodes = set(director_editor.model.nodes)
+    ddir._mode.setCurrentIndex(0)
+    ddir._on_plan({
+        "title": "折行测试",
+        "scenes": [
+            {"id": "S1", "label": "导演·分岔", "beats": [{"text": "她停下脚步。"}],
+             "choice": {"prompt": "去哪儿？", "options": [
+                 {"text": "去北边", "goto": "S2"},
+                 {"text": "去南边", "goto": "S3"},
+             ]}},
+            {"id": "S2", "label": "导演·北边", "beats": [{"text": "北边起风了。"}],
+             "ending": True},
+            {"id": "S3", "label": "导演·南边", "beats": [{"text": "南边下雨了。"}],
+             "ending": True},
+        ],
+    }, "")
+    ddir._b_insert.click()
+    new_director_nodes = set(director_editor.model.nodes) - old_director_nodes
+    branches = [director_editor.scene.node_items[nid].sceneBoundingRect()
+                for nid in new_director_nodes]
+    coords = [director_editor.model.nodes[nid] for nid in new_director_nodes]
+    choices = [n for n in coords if n["type"] == "选项"]
+    starts = [n for n in coords if n["type"] == "事件"]
+    endings = [n for n in coords if n["type"] == "结局"]
+    expect(len(starts) == 1 and len(choices) == len(endings) == 2
+           and all(starts[0]["x"] < n["x"] for n in choices)
+           and all(n["x"] == choices[0]["x"] and n["y"] > max(c["y"] for c in choices)
+                   for n in endings)
+           and max(r.right() for r in branches) - min(r.left() for r in branches)
+           <= view.viewport().width()
+           and not any(a.intersects(b) for i, a in enumerate(branches) for b in branches[i + 1:]),
+           "导演插入：窄画布折行，分支节点不重叠")
+    for nid in new_director_nodes:
+        director_editor.model.remove_node(nid)
+    director_editor.scene._sync_all()
+    director_editor.dirty = False
+    view.setMinimumWidth(old_view_min_width)
+    view.setMaximumWidth(old_view_max_width)
+    shell.stack.setCurrentWidget(previous_page)
     ddir.deleteLater()
 
     # -- AI 画师对话框：入口、四类预设、尺寸联动 ---------------------------
@@ -1700,6 +1761,70 @@ def _run_interact():
     expect(sum(1 for v in ed.model.nodes.values() if v["type"] == "选项") == 1
            and not ed._redo_stack,
            "重做：Ctrl+Shift+Z 快捷键生效")
+
+    ed.reload_project(up_fn)
+    event = ed.model.add_node("事件", 175, 130)
+    ending = ed.model.add_node("结局", -175, 130)
+    ed.model.connect("start", event)
+    ed.model.connect(event, ending)
+    ed.scene._sync_all()
+    ed.mark_dirty()
+    ed.view.centerOn(0, 70)
+    viewport = ed.view.viewport()
+    drag_start = ed.view.mapFromScene(QPointF(-225, -28))
+    drag_end = ed.view.mapFromScene(QPointF(225, 180))
+    QTest.mousePress(viewport, Qt.MouseButton.RightButton, pos=drag_start)
+    QTest.mouseMove(viewport, drag_end)
+    QTest.mouseRelease(viewport, Qt.MouseButton.RightButton, pos=drag_end)
+    expect(len(ed.scene.selectedItems()) == 5 and ed._btn_delete_selection.isEnabled(),
+           "框选：右键拖动可同时选中三个节点与两条连线")
+    ed._btn_delete_selection.click()
+    expect(set(ed.model.nodes) == {"start"} and not ed.model.edges,
+           "框选：一键删除节点和连线，保留开幕")
+    ed.undo()
+    expect(set(ed.model.nodes) == {"start", event, ending}
+           and ed.model.edges == [("start", event), (event, ending)],
+           "框选：批量删除可用一步撤销，恢复原连线")
+    ed.view.setFocus()
+    QTest.keySequence(ed.view, QKeySequence("Ctrl+A"))
+    QTest.keyClick(ed.view, Qt.Key.Key_Delete)
+    expect(set(ed.model.nodes) == {"start"} and not ed.model.edges,
+           "框选：Ctrl+A 与 Delete 可删除全部可删节点")
+
+    chain = ["start"] + [ed.model.add_node("事件", i * 1400, 150) for i in range(1, 14)]
+    for a, b in zip(chain, chain[1:]):
+        ed.model.connect(a, b)
+    ed.scene._sync_all()
+    expect(ed.scene.sceneRect().contains(ed.scene.node_items[chain[-1]].sceneBoundingRect()),
+           "画布边界：旧工程的远处节点仍可滚动到达")
+    old_edges = ed.model.edges.copy()
+
+    def arrange_from_menu():
+        menu = app.activePopupWidget()
+        if isinstance(menu, QMenu):
+            action = next((a for a in menu.actions() if a.text() == "S 形整理画布"), None)
+            if action:
+                QTest.mouseClick(menu, Qt.MouseButton.LeftButton,
+                                 pos=menu.actionGeometry(action).center())
+            else:
+                menu.close()
+
+    QTimer.singleShot(25, arrange_from_menu)
+    QTest.mouseClick(viewport, Qt.MouseButton.RightButton,
+                     pos=ed.view.mapFromScene(QPointF(50, 225)))
+    row_xs = {}
+    for nid in chain:
+        rec = ed.model.nodes[nid]
+        row_xs.setdefault(rec["y"], []).append(rec["x"])
+    rows = list(row_xs.values())
+    xs = [x for row in rows for x in row]
+    expect(len(rows) > 2 and rows[0] == sorted(rows[0]) and rows[1] == sorted(rows[1], reverse=True)
+           and max(xs) - min(xs) + NODE_W <= ed.view.viewport().width()
+           and ed.model.edges == old_edges,
+           "S 形整理：右键菜单折行，行距与宽度受控，连线关系保留")
+    ed.undo()
+    expect(ed.model.nodes[chain[-1]]["x"] == 13 * 1400 and ed.model.edges == old_edges,
+           "S 形整理：能够一步恢复原节点坐标")
 
     # -- 播放器模式：只建游玩页；设置页不显示 AI 通道 ----------------------
     host = PlayerHost(demo_fn)

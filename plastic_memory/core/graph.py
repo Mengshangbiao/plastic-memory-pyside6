@@ -67,6 +67,22 @@ class GraphModel:
         self._changed()
         return True
 
+    def remove_canvas_selection(self, node_ids, edges):
+        """Remove a selection and its incident edges in one model change."""
+        removed_nodes = {nid for nid in node_ids
+                         if nid in self.nodes and self.nodes[nid]["type"] != "开幕"}
+        selected_edges = set(edges)
+        remaining_edges = [(a, b) for a, b in self.edges
+                           if (a, b) not in selected_edges
+                           and a not in removed_nodes and b not in removed_nodes]
+        removed_edges = len(self.edges) - len(remaining_edges)
+        if removed_nodes or removed_edges:
+            self.edges = remaining_edges
+            for nid in removed_nodes:
+                del self.nodes[nid]
+            self._changed()
+        return len(removed_nodes), removed_edges
+
     # -- 人物表（设计文档 4.8） ----------------------------------------------
     def add_character(self, name):
         name = (name or "").strip()

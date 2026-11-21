@@ -20,9 +20,12 @@ from plastic_memory.constants import (
     TEXT_DIM,
     TEXT_MAIN,
 )
+from plastic_memory.core.flow_layout import DEFAULT_FLOW_WIDTH, FLOW_MARGIN, flow_positions
 from plastic_memory.core.graph import GraphModel, node_tag
 from plastic_memory.qt import (
+    QApplication,
     QColor,
+    QContextMenuEvent,
     QEasingCurve,
     QFont,
     QGraphicsEllipseItem,
@@ -38,13 +41,16 @@ from plastic_memory.qt import (
     QMenu,
     QPainter,
     QPainterPath,
+    QPainterPathStroker,
     QPen,
     QPixmap,
     QPoint,
     QPointF,
     QPolygonF,
     QPropertyAnimation,
+    QRect,
     QRectF,
+    QRubberBand,
     QTimer,
     Qt,
     Signal,
@@ -59,7 +65,7 @@ def _facing_sides(p1: QPointF, p2: QPointF):
         s2 = QPointF(-1, 0) if dx >= 0 else QPointF(1, 0)
     else:
         s1 = QPointF(0, 1) if dy >= 0 else QPointF(0, -1)
-        s2 = QPointF(0, -1) if dy >= 0 else QPointF(1, 0)
+        s2 = -s1
     return s1, s2
 
 
@@ -353,7 +359,11 @@ class FlowNode(QGraphicsObject):
             menu.addSeparator()
             act = menu.addAction("删除这个方块（连同连线）")
             act.triggered.connect(lambda: sc.remove_node(self.nid))
+        if self.isSelected() and len(sc.selectedItems()) > 1:
+            menu.addSeparator()
+            sc.add_delete_selection_action(menu)
         menu.exec(e.screenPos())
+        e.accept()
 
     def label_tag(self):
         sc = self.scene()
@@ -405,6 +415,12 @@ class FlowEdge(QGraphicsItem):
         r = self._path.boundingRect()
         return r.adjusted(-m, -m, m, m)
 
+    def shape(self):
+        # Keep frame selection and clicks close to the actual curve.
+        stroker = QPainterPathStroker()
+        stroker.setWidth(14)
+        return stroker.createStroke(self._path)
+
     def paint(self, qp, *_):
         qp.setRenderHint(QPainter.Antialiasing)
         active = self._hovered or self.isSelected()
@@ -442,9 +458,13 @@ class FlowEdge(QGraphicsItem):
 
     def contextMenuEvent(self, e: QGraphicsSceneContextMenuEvent):
         menu = QMenu()
+        scene = self.scene()
         menu.addAction("删除这条连线").triggered.connect(
-            lambda: self.scene().remove_edge(self.src.nid, self.dst.nid))
+            lambda: scene.remove_edge(self.src.nid, self.dst.nid))
+        if self.isSelected() and len(scene.selectedItems()) > 1:
+            scene.add_delete_selection_action(menu)
         menu.exec(e.screenPos())
+        e.accept()
 
 
 class GhostPreview(QGraphicsPathItem):
@@ -474,6 +494,8 @@ class GhostPreview(QGraphicsPathItem):
 class FlowScene(QGraphicsScene):
     """画布场景：渲染 GraphModel，管理锚点拖线与规则反馈。"""
 
+    _WORKSPACE = QRectF(-1400, -900, 2800, 2000)
+
     def __init__(self, model: GraphModel, editor):
         super().__init__()
         self.model = model
@@ -488,9 +510,6 @@ class FlowScene(QGraphicsScene):
         self.snap_bad = None       # 就近但规则不允许的目标（红环预警）
         self.snap_ring = None      # 吸附指示环图元
         self.snap_ring_key = None  # (nid, ok)：环缓存，目标没变不重建
-        # 画布可达范围：AI 生成节点从现有内容右侧继续排，工程较大时
-        # 层次会伸得很远——范围给足（±8000×±6000），拖拽不再顶到边界
-        self.setSceneRect(-8000, -6000, 16000, 12000)
         self._sync_all()
 
     # -- 同步 -------------------------------------------------------------
@@ -508,10 +527,37 @@ class FlowScene(QGraphicsScene):
         self.snap_ring = None          # 场景已清空，环随之消失
         self.snap_ring_key = None
         GraphModel.ensure_opening(self.model)
+        bounds = QRectF(self._WORKSPACE)
         for nid, n in self.model.nodes.items():
             self._create_item(nid, n, animate=False)
+            bounds = bounds.united(self._node_space(QPointF(n["x"], n["y"])))
         for a, b in self.model.edges:
             self._create_edge_item(a, b)
+        self.setSceneRect(bounds)
+
+    @staticmethod
+    def _node_space(pos):
+        return QRectF(-NODE_W / 2 - 180, -NODE_H / 2 - 180,
+                      NODE_W + 360, NODE_H + 360).translated(pos)
+
+    def _ensure_node_visible(self, pos):
+        # Expand to reach manual placements and old projects outside the base area.
+        space = self._node_space(pos)
+        if not self.sceneRect().contains(space):
+            self.setSceneRect(self.sceneRect().united(space))
+
+    def layout_width(self):
+        return self.views()[0].viewport().width() if self.views() else DEFAULT_FLOW_WIDTH
+
+    def reveal_layout_start(self, node_ids):
+        positions = [self.model.nodes[nid] for nid in node_ids if nid in self.model.nodes]
+        if not positions:
+            return
+        left = min(n["x"] for n in positions) - NODE_W / 2 - FLOW_MARGIN
+        right = max(n["x"] for n in positions) + NODE_W / 2 + FLOW_MARGIN
+        top = min(n["y"] for n in positions) - NODE_H / 2 - FLOW_MARGIN
+        for view in self.views():
+            view.reveal_layout_start(left, right, top)
 
     def _create_item(self, nid, n, animate=True):
         it = FlowNode(nid, n["type"], n["label"], self, animate=animate)
@@ -569,7 +615,8 @@ class FlowScene(QGraphicsScene):
     # -- 增删 -------------------------------------------------------------
     def add_node_at(self, ntype, scene_pos, animate=True):
         nid = self.model.add_node(ntype, scene_pos.x(), scene_pos.y())
-        it = self._create_item(nid, self.model.nodes[nid], animate)
+        self._create_item(nid, self.model.nodes[nid], animate)
+        self._ensure_node_visible(scene_pos)
         self.editor.say(f"已放置 {self.model.nodes[nid]['label']}")
         return nid
 
@@ -584,6 +631,45 @@ class FlowScene(QGraphicsScene):
         if self.model.disconnect(a, b):
             self._sync_all()
             self.editor.say("连线已删除。")
+
+    def has_deletable_selection(self):
+        return any(isinstance(item, FlowEdge) or
+                   (isinstance(item, FlowNode) and item.ntype != "开幕")
+                   for item in self.selectedItems())
+
+    def add_delete_selection_action(self, menu):
+        action = menu.addAction("删除选中（Delete）")
+        action.setEnabled(self.has_deletable_selection())
+        action.triggered.connect(self.delete_selection)
+
+    def delete_selection(self):
+        selection = self.selectedItems()
+        node_ids = [item.nid for item in selection if isinstance(item, FlowNode)]
+        edges = [(item.src.nid, item.dst.nid) for item in selection if isinstance(item, FlowEdge)]
+        if not self.has_deletable_selection():
+            if node_ids:
+                self.editor.say("开幕是流程的起点，不能删除。", warn=True)
+            return
+        removed_nodes, removed_edges = self.editor.apply_canvas_change(
+            lambda: self.model.remove_canvas_selection(node_ids, edges))
+        self.editor.say(f"已删除 {removed_nodes} 个节点、{removed_edges} 条连线。")
+
+    def arrange_flow(self):
+        ids = sorted(self.model.nodes, key=lambda nid: self.model.nodes[nid]["type"] != "开幕")
+        positions = flow_positions(ids, self.model.edges, width=self.layout_width())
+
+        def move_nodes():
+            changed = False
+            for nid, (x, y) in positions.items():
+                node = self.model.nodes[nid]
+                if (node["x"], node["y"]) != (x, y):
+                    node.update(x=x, y=y)
+                    changed = True
+            return changed
+
+        self.editor.apply_canvas_change(move_nodes)
+        self.reveal_layout_start(ids)
+        self.editor.say("已按 S 形整理画布。")
 
     def node_moved(self, node):
         n = self.model.nodes.get(node.nid)
@@ -785,21 +871,27 @@ class FlowScene(QGraphicsScene):
 
         QTimer.singleShot(hold, _drop)
 
-    # -- 右键空白处：快速新建 ----------------------------------------------
+    # -- 右键空白处：批量操作与快速新建 --------------------------------------
     def contextMenuEvent(self, e: QGraphicsSceneContextMenuEvent):
-        if self.items(e.scenePos()):
+        if any(isinstance(item, (FlowNode, FlowEdge)) for item in self.items(e.scenePos())):
             super().contextMenuEvent(e)
             return
         menu = QMenu()
+        self.add_delete_selection_action(menu)
+        arrange = menu.addAction("S 形整理画布")
+        arrange.setEnabled(len(self.model.nodes) > 1)
+        arrange.triggered.connect(self.arrange_flow)
+        menu.addSeparator()
         sub = menu.addMenu("在这里新建")
         for t in ("事件", "选项", "结局", "乱数选择"):
             sub.addAction(t).triggered.connect(
                 lambda _=False, t=t: self.add_node_at(t, e.scenePos()))
         menu.exec(e.screenPos())
+        e.accept()
 
 
 class FlowView(QGraphicsView):
-    """缩放（滚轮）/ 平移（中键）/ 框选（默认）/ 接收工具栏拖放。"""
+    """缩放（滚轮）/ 平移（中键）/ 框选（左键或右键拖动）/ 工具栏拖放。"""
 
     def __init__(self, scene: FlowScene):
         super().__init__(scene)
@@ -813,6 +905,17 @@ class FlowView(QGraphicsView):
         self.setViewportUpdateMode(QGraphicsView.ViewportUpdateMode.FullViewportUpdate)
         self._panning = False
         self._pan_start = None
+        self._right_start = None
+        self._right_band = QRubberBand(QRubberBand.Shape.Rectangle, self.viewport())
+
+    def reveal_layout_start(self, left, right, top):
+        viewport = self.viewport().size()
+        current = self.transform().m11()
+        scale = max(0.35, min(1.0, current, viewport.width() / (right - left)))
+        if abs(scale - current) > 1e-6:
+            self.resetTransform()
+            self.scale(scale, scale)
+        self.centerOn((left + right) / 2, top + viewport.height() / (2 * scale))
 
     def wheelEvent(self, e):
         f = 1.15 if e.angleDelta().y() > 0 else 1 / 1.15
@@ -821,6 +924,11 @@ class FlowView(QGraphicsView):
             self.scale(f, f)
 
     def mousePressEvent(self, e):
+        if e.button() == Qt.RightButton and not self.scene().dragging_edge and not self._panning:
+            self._right_start = e.position().toPoint()
+            self.setFocus(Qt.FocusReason.MouseFocusReason)
+            e.accept()
+            return
         if e.button() == Qt.MiddleButton:
             self._panning = True
             self._pan_start = e.position().toPoint()
@@ -830,6 +938,14 @@ class FlowView(QGraphicsView):
         super().mousePressEvent(e)
 
     def mouseMoveEvent(self, e):
+        if self._right_start is not None:
+            pos = e.position().toPoint()
+            if (not self._right_band.isHidden()
+                    or (pos - self._right_start).manhattanLength() >= QApplication.startDragDistance()):
+                self._right_band.setGeometry(QRect(self._right_start, pos).normalized())
+                self._right_band.show()
+            e.accept()
+            return
         if self._panning:
             delta = e.position().toPoint() - self._pan_start
             self._pan_start = e.position().toPoint()
@@ -840,28 +956,55 @@ class FlowView(QGraphicsView):
         super().mouseMoveEvent(e)
 
     def mouseReleaseEvent(self, e):
+        if e.button() == Qt.RightButton and self._right_start is not None:
+            start, self._right_start = self._right_start, None
+            pos = e.position().toPoint()
+            dragged = (not self._right_band.isHidden()
+                       or (pos - start).manhattanLength() >= QApplication.startDragDistance())
+            self._right_band.hide()
+            if dragged:
+                area = QPainterPath()
+                area.addPolygon(self.mapToScene(QRect(start, pos).normalized()))
+                area.closeSubpath()
+                self.scene().setSelectionArea(area, self.viewportTransform())
+            else:
+                # Handle mouse menus on release, including on platforms which
+                # send the native context event on press.
+                menu_event = QContextMenuEvent(QContextMenuEvent.Reason.Mouse,
+                                               pos, e.globalPosition().toPoint(), e.modifiers())
+                super().contextMenuEvent(menu_event)
+            e.accept()
+            return
         if e.button() == Qt.MiddleButton:
             self._panning = False
             self.setCursor(Qt.ArrowCursor)
             e.accept()
             return
         super().mouseReleaseEvent(e)
+        if e.button() == Qt.LeftButton:
+            for item in self.scene().selectedItems():
+                if isinstance(item, FlowNode):
+                    self.scene()._ensure_node_visible(item.pos())
+
+    def contextMenuEvent(self, e):
+        if e.reason() == QContextMenuEvent.Reason.Mouse:
+            e.accept()  # The right-button gesture decides whether to open a menu.
+        else:
+            super().contextMenuEvent(e)
 
     def keyPressEvent(self, e):
+        if e.key() == Qt.Key.Key_Escape and self._right_start is not None:
+            self._right_start = None
+            self._right_band.hide()
+            e.accept()
+            return
+        if e.key() == Qt.Key.Key_A and e.modifiers() == Qt.KeyboardModifier.ControlModifier:
+            for item in [*self.scene().node_items.values(), *self.scene().edge_items]:
+                item.setSelected(True)
+            e.accept()
+            return
         if e.key() == Qt.Key.Key_Delete:
-            scene = self.scene()
-            removed = 0
-            for ed in [x for x in scene.edge_items if x.isSelected()]:
-                scene.remove_edge(ed.src.nid, ed.dst.nid)
-                removed += 1
-            for it in [x for x in list(scene.node_items.values()) if x.isSelected()]:
-                if it.ntype == "开幕":
-                    scene.editor.say("开幕是流程的起点，不能删除。", warn=True)
-                    continue
-                if scene.model.remove_node(it.nid):
-                    removed += 1
-            if removed:
-                scene._sync_all()
+            self.scene().delete_selection()
             e.accept()
             return
         if (e.key() == Qt.Key.Key_Z

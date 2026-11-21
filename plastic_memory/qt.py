@@ -3,11 +3,11 @@
 try:
     from PySide6.QtCore import (
         QEasingCurve, QEvent, QObject, QPoint, QPointF, QRectF, QSize, Qt, QTimer,
-        QPropertyAnimation, Signal, Slot, QThread, QUrl, QVariantAnimation,
+        QPropertyAnimation, QRect, Signal, Slot, QThread, QUrl, QVariantAnimation,
     )
     from PySide6.QtGui import (
-        QBrush, QColor, QDesktopServices, QFont, QIcon, QKeySequence, QLinearGradient,
-        QPainter, QPainterPath, QPalette, QPen, QPixmap, QPolygonF, QRadialGradient,
+        QBrush, QColor, QContextMenuEvent, QDesktopServices, QFont, QIcon, QKeySequence, QLinearGradient,
+        QPainter, QPainterPath, QPainterPathStroker, QPalette, QPen, QPixmap, QPolygonF, QRadialGradient,
         QShortcut, QTextOption, QTransform, QMouseEvent, QImageReader,
     )
     from PySide6.QtWidgets import (
@@ -18,7 +18,7 @@ try:
         QGraphicsScene, QGraphicsSceneContextMenuEvent, QGraphicsSimpleTextItem,
         QGraphicsTextItem, QGraphicsView, QHBoxLayout, QInputDialog, QLabel,
         QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox,
-        QProgressBar, QProgressDialog, QPushButton, QScrollArea, QSlider, QSpinBox, QSplitter,
+        QProgressBar, QProgressDialog, QPushButton, QRubberBand, QScrollArea, QSlider, QSpinBox, QSplitter,
         QStackedWidget, QTabWidget, QTextEdit, QVBoxLayout, QWidget, QGraphicsOpacityEffect,
     )
     _HAS_QT = True
