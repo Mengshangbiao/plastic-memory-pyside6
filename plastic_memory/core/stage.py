@@ -48,13 +48,31 @@ def _diff_reached(img):
 
 
 def _visual_state(img, upto=None):
-    """编辑器里显示的视觉状态 = 初始锚点，依次叠加各运动的末状态。
+    """计算图片的视觉末状态（编辑器显示用）。
 
-    数据模型（对齐用户要求「以初始状态为锚点，保存后为末状态」）：
-      img 的 x/y/w/h/rot/opacity 永远是【初始锚点】；
-      motions 按顺序记录每段运动的末状态；
-      播放时先就位到锚点，再依次链式动画到各末状态。
-    upto：只叠加前 upto 段运动（含）——回跳某段初始状态时用 upto-1。
+    算法说明：
+    舞台数据模型采用"初始锚点 + 运动序列"的设计：
+    1. img 的 x/y/w/h/rot/opacity 永远是【初始锚点】（不可变）
+    2. motions 数组按时序记录每段运动的【末状态】
+    3. 播放时：先就位到锚点 → 依次播放运动到各末状态 → 最终停在视觉末状态
+    4. 编辑器显示：直接计算末状态 = 锚点 + 叠加所有运动
+
+    运动类型处理：
+    - "变化"运动：更新 x/y/w/h/rot（位置/尺寸/旋转）
+    - "隐藏"运动：更新 opacity（透明度）
+    - "差分"运动：不影响视觉状态（只改素材，见 _visual_asset）
+
+    Args:
+        img: 图片数据字典 {x, y, w, h, rot, opacity, motions}
+        upto: 只叠加前 N 段运动（用于回跳到某段的初始状态，传 N-1）
+
+    Returns:
+        视觉状态字典 {x, y, w, h, rot, opacity}
+
+    示例：
+        初始：x=100, motions=[{kind:"变化", to:{x:200}}, {kind:"变化", to:{x:300}}]
+        结果：x=300（叠加了两段运动）
+        若 upto=0：x=200（只叠加第一段）
     """
     st = {"x": float(img["x"]), "y": float(img["y"]), "w": float(img["w"]),
           "h": float(img["h"]), "rot": float(img.get("rot", 0.0)),
@@ -76,10 +94,31 @@ def _visual_state(img, upto=None):
 
 
 def _visual_asset(img, upto=None):
-    """当前应显示的素材名：被差分运动替换后取替换图。
+    """计算当前应显示的素材文件名（处理差分替换）。
 
-    upto：只叠加前 upto 段运动（含）——选段回跳时差分也一并还原
-    到该段开始前的样子（回跳到差分段之前＝原图，之后＝替换图）。
+    算法说明：
+    差分运动采用"附图替换"语义：
+    1. 图片的身份（asset）不变，动画系统通过 asset 识别同一张图
+    2. 差分运动记录在 motions 中，包含 replace（替换素材文件名）
+    3. 按时序扫描所有差分运动，最后一个生效
+    4. 结果用于渲染：加载 replace 指定的文件，而不是原 asset
+
+    为什么这样设计：
+    - 保持图片身份不变：舞台继承时能识别"同一个角色"
+    - 支持差分回跳：upto 可以回退到某段之前的素材状态
+    - 附图语义：差分是"附加"到原图上的，不是"替换"图片对象
+
+    Args:
+        img: 图片数据字典 {asset, motions}
+        upto: 只扫描前 N 段运动（用于回跳）
+
+    Returns:
+        应显示的素材文件名（原 asset 或被差分替换后的文件名）
+
+    示例：
+        asset="角色.png", motions=[{kind:"差分", replace:"角色_笑.png"}]
+        结果："角色_笑.png"
+        若 upto=0 且差分在第 1 段：结果仍是 "角色.png"（差分未到达）
     """
     name = img.get("asset", "")
     ms = img.get("motions") or []
@@ -92,20 +131,57 @@ def _visual_asset(img, upto=None):
 
 
 def _merge_prev_image(img):
-    """计算一张图在前面段落演出播完后的末状态（含已应用的差分附图）。
+    """计算图片在前一段落播完后的末状态（用于舞台继承）。
 
-    用于舞台继承：后一段的初始锚点＝这个末状态。
-    差分走附图语义：不改变 asset（身份不变，animator 身份表认得同一张图），
-    用 diff_replace 记录"该图带差分进场"（2 号附图已实）。
+    算法说明：
+    舞台继承的核心逻辑 - 下一段的初始状态 = 上一段的末状态：
+
+    步骤 1：计算视觉末状态
+        调用 _visual_state(img) 获取所有运动播完后的位置/尺寸/旋转/透明度
+
+    步骤 2：重置运动数组
+        前段的运动已播完，新段从干净状态开始
+        motions = [] 表示"这是新的初始锚点，没有历史运动"
+
+    步骤 3：处理差分继承（附图语义）
+        - 差分不改变 asset（身份），保持图片身份一致
+        - 用 diff_replace 记录"该图带差分进场"
+        - 运行时会检查 diff_replace，直接显示替换素材（2 号附图已实）
+        - 新段可以继续添加新的差分运动
+
+    步骤 4：清理废弃字段
+        移除 asset_diff（旧版实现）
+
+    为什么这样设计：
+    - 视觉连续性：下一段从上一段停留的位置继续，不会"跳回原位"
+    - 差分持久化：表情/服装变化能保持到下一段
+    - 运动独立性：每段有独立的运动序列，互不干扰
+    - 身份一致性：animator 能识别"同一张图"，处理进场/退场逻辑
+
+    Args:
+        img: 上一段的图片数据 {x, y, w, h, rot, opacity, motions, asset, diff_replace}
+
+    Returns:
+        继承后的图片数据（新段的初始状态）
+
+    示例：
+        上一段末：x=200, motions=[{kind:"差分", replace:"角色_笑.png"}]
+        继承结果：x=200, motions=[], diff_replace="角色_笑.png"
+        含义：新段从 x=200 开始，图片已经是笑脸状态
     """
     st = _visual_state(img)
     out = dict(img)
+    # 步骤 1：应用视觉末状态
     for k in ("x", "y", "w", "h"):
         out[k] = st[k]
     out["rot"] = st.get("rot", 0.0)
     out["opacity"] = st.get("opacity", 1.0)
-    out["motions"] = []                          # 前段运动已播完，只留末状态
-    out.pop("asset_diff", None)                  # 废弃旧键：不再改 asset
+
+    # 步骤 2：重置运动数组
+    out["motions"] = []
+
+    # 步骤 3：处理差分继承
+    out.pop("asset_diff", None)  # 清理废弃旧键
     dm = _diff_reached(img)
     out["diff_replace"] = (dm or {}).get("replace") or img.get("diff_replace", "")
     out["diff_cat"] = ((dm or {}).get("cat") or img.get("diff_cat")
