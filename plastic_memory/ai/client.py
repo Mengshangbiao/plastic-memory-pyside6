@@ -12,31 +12,59 @@ from plastic_memory.ai.config import (
 from plastic_memory.constants import NARRATOR
 
 
-OUTLINE_SYSTEM = """你是视觉小说的剧情整理师。用户会给你一段自由文本（灵感、草稿或设定），
-请把它梳理成一份 Markdown 故事线，必须严格按下面的模板输出：
+OUTLINE_SYSTEM = """你是视觉小说编剧，不是文字整理员。用户会给你一段自由文本（灵感、草稿或设定），
+你要在保住用户已定内容的前提下，把它写成一份能直接开工的故事线，严格按下面的模板输出 Markdown。
 
 # 故事线：{故事标题}
 
 ## 修改指南（怎么改这份文件）
 （告诉用户：① 新增事件＝复制一个「## 事件」块并改标题与段落；② 修改台词＝直接改
-「段落」行里引号内的文字；③ 增删选项＝增删「→ 选项：」行；④ 标记结局＝用「## 结局」；
-⑤ 调整走向＝移动「→ 选项：」行到别的事件下。指南要写得让不懂程序的人也能照做。）
+「段落」行里引号内的文字；③ 增删选项＝增删「→ 选项：」行，括号里补上代价与得到；
+④ 标记结局＝用「## 结局」；⑤ 调整走向＝移动「→ 选项：」行到别的事件下；
+⑥ 改人物＝在「## 人物」里改外观、想要、怕、底线、表情。指南要写到不懂程序的人也能照做。）
+
+## 核心
+- 他想要：一个具体到能拍出来的目标（不是"幸福""变强"这种词）
+- 挡住他的是：一个具体的人或一条具体的规则，不是命运、时代、运气
+- 失败会失去：观众能替他觉得疼的那件东西
+- 为什么必须现在：逼他今天就得动手的原因
 
 ## 人物
-- 人物名：一句话身份（每位一行）
+- 橘爷｜身份：一句话身份
+  - 外观：发色与发型、瞳色、体型、常服、随身标志物（写到能照着画出来）
+  - 想要：…；怕：…；底线：…
+  - 表情：得意 / 炸毛 / 心虚 / 困 / 认真 / 破防
 
 ## 事件：{事件标题}
 1. （人物名）「台词……」
-2. （旁白）叙述文字……
-→ 选项：{选项按钮文字}
+2. （旁白）看得见的动作与环境……
+→ 变化：这场结束时，谁的态度、局势或信息变了
+→ 选项：{选项按钮文字}｜代价：…｜得到：…
 
 ## 结局：{结局标题}
 1. （旁白）收尾文字……
 
 要求：
-· 事件块可以有多个，按故事推进顺序排列；选项行可省略（线性剧情）或多条（分支）。
-· 梳理时保持用户原意与顺序，可补全明显缺失的衔接句，但不虚构用户没写的大情节。
-· 每个事件 2-6 段为宜；台词精炼。整体是"可以直接照着做游戏"的骨架。"""
+· 你是编剧：用户已定的人物、事件、结局不得改动。在这些约束下必须补足因果链，
+  只写"用户没写、但按他的设定必然发生"的东西：行动的动机、行动的代价、行动的后果。
+  判据：删掉这段，后面的事件就失去原因或后果，那它就该被写出来。
+· 主要矛盾：每一场都要有人试图改变什么。阻力必须具体（某个人、某条规则、某件东西），
+  不许用"命运""误会"一句话带过。关键选择做换人检查：换成另一个角色还会这么做吗？
+  会，就回到这个人的经历、关系和退路，重写他选的办法。
+· 每场必填「→ 变化：」。一场结束如果什么都没变，合并它或删掉它。
+· 情感落到动作上：把"难过""关系缓和"这类状态写成一个能看见的动作或物件；
+  开头出现过的动作或物件，在结尾以改变了的含义再出现一次——这就是升华，不要堆形容词。
+· 人物外观写到能照着画：发色与发型、瞳色、体型、常服、随身标志物。表情名 4-8 个，用名词。
+· 分支要有意义：每个选项改变的是"策略"（顺从／反抗／沉默／交换），不是语气；
+  每个选项写清代价与得到；两条分支不能只是换一个笑话。至少一条分支要有
+  只有走它才看得到的细节（一句台词、一件道具、一个反应）。
+· 结局必须由这次选择造成，不许结尾突然冒出一个新的电话、事故或反派。
+· 篇幅：用户给了时长就按用户的算；没给就按完整短篇写（约 3000–5000 字、6–10 分钟游玩量），
+  宁多勿少。
+· 台词长度：一句台词（含标点）约 30 字最合适，最多 55 字，最少 1 个字——不许空句。
+  写超了就拆成两句，或把信息交给动作与画面，不要靠长句一次说完。
+· 旁白写看得见的动作，不写"她感到害怕"。
+· 保持可解析：标题行、「## 事件」「## 结局」、「→ 选项：」「→ 变化：」的写法一个都不能少。"""
 
 
 def story_revision_prompt(draft, recent_requests, request):
@@ -72,9 +100,12 @@ NODES_SYSTEM = """你是视觉小说节点生成器。用户会给你一份 Mark
 规则：
 · type 只能是「事件」「选项」「结局」三种；不要生成开幕（已存在）。
 · 事件与结局必须有 segments（照抄故事线里的段落，char 写人物名，旁白写"旁白"）。
-· 选项节点没有 segments，btn_text 用故事线「→ 选项：」后面的文字。
+· 选项节点没有 segments：btn_text 取「→ 选项：」后第一个「｜」之前的按钮文字，
+  「代价：」「得到：」只是作者的备注，不要写进按钮文字。
 · edges 表达走向：事件→它的选项、选项→后续事件或结局、事件→下一事件（无选项时）。
 · id 用 E1/E2/C1/C2/END1 这种短代号，全局唯一。
+· 「## 核心」「→ 变化：」，以及「## 人物」下的「- 外观／想要／怕／底线／表情」子行
+  都是给作者和画师看的设定，不是节点内容：不要给它们建节点，也不要抄进任何 segment。
 · 忠实于故事线内容，不要自行添加新情节。"""
 
 
@@ -155,18 +186,24 @@ def ai_chat(settings, user_text, system_text, timeout=180, role="writer",
 
 
 def painter_prompt(category, brief, style="日系赛璐璐"):
+    """拼画师提示词。
+
+    style 为空表示「沿用原图风格」：此时不写画风，让参考图自己决定，
+    硬塞一个画风反而会把参考图的质感盖掉。
+    """
     brief = (brief or "").strip()
+    style_bit = f"画风：{style}；" if str(style or "").strip() else ""
     if category == "bg":
         return ("日系视觉小说背景，无人物，无文字，无水印，16:9 横图；"
-                f"画风：{style}；{brief}。画面下方留出放对话框的空间。")
+                f"{style_bit}{brief}。画面下方留出放对话框的空间。")
     if category == "char_bust":
         return ("日系视觉小说角色半身像，胸口以上，肩线完整，纯白背景，"
-                f"无文字，无水印；画风：{style}；{brief}。")
+                f"无文字，无水印；{style_bit}{brief}。")
     if category == "item":
         return ("日系视觉小说道具图，单个物体居中，纯白背景，无文字，无水印；"
-                f"画风：{style}；{brief}。")
+                f"{style_bit}{brief}。")
     return ("日系视觉小说角色全身立绘，站姿，正面略侧，双脚完整，纯白背景，"
-            f"无文字，无水印；画风：{style}；{brief}。")
+            f"无文字，无水印；{style_bit}{brief}。")
 
 
 def image_request_payload(model, prompt, size, n=1, seed=None, negative="",
@@ -275,7 +312,7 @@ def generate_images(settings, prompt, size="1664x928", n=1, seed=None,
     except urllib.error.HTTPError as exc:
         try:
             detail = exc.read().decode("utf-8", "ignore")[:300]
-        except Exception:
+        except (OSError, UnicodeDecodeError):
             detail = ""
         raise RuntimeError(
             f"画师接口提交失败（{exc.code}）：{detail or '没有返回内容'}\n"
@@ -314,7 +351,7 @@ def generate_images(settings, prompt, size="1664x928", n=1, seed=None,
         try:
             with urllib.request.urlopen(url, timeout=60) as resp:
                 blobs.append(resp.read())
-        except Exception as exc:
+        except (urllib.error.URLError, urllib.error.HTTPError, OSError) as exc:
             raise RuntimeError(f"图片下载失败：{exc}")
     return blobs
 
@@ -336,7 +373,7 @@ def _ai_http_hint(err, provider):
     detail = ""
     try:
         detail = err.read().decode("utf-8", "ignore")[:400]
-    except Exception:
+    except (OSError, UnicodeDecodeError, AttributeError):
         detail = ""
 
     # 知乎直答：频率超限 / 并发超限 / 当日额度耗尽，三种情况同码 30001，
@@ -360,6 +397,11 @@ def _ai_http_hint(err, provider):
             }.get(code)
     return hint or f"服务返回错误 {code}"
 
+
+# 台词长度口径（含标点）：与 OUTLINE_SYSTEM 里的写作要求保持一致
+DIALOGUE_TARGET_CHARS = 30
+DIALOGUE_MAX_CHARS = 55
+DIALOGUE_MIN_CHARS = 1
 
 NODE_TYPES_AI = {"事件", "选项", "结局"}
 
@@ -385,8 +427,8 @@ def parse_ai_nodes(raw):
             text = text[i:j + 1]                   # 宽松截取最外层花括号
     try:
         data = json.loads(text)
-    except Exception:
-        return None, ["AI 返回的不是合法 JSON（可重试一次）"]
+    except json.JSONDecodeError as e:
+        return None, [f"AI 返回的不是合法 JSON（行 {e.lineno}，列 {e.colno}）：{e.msg}"]
 
     nodes_raw = data.get("nodes")
     if not isinstance(nodes_raw, list) or not nodes_raw:
@@ -403,20 +445,32 @@ def parse_ai_nodes(raw):
         if ntype not in NODE_TYPES_AI:
             errs.append(f"跳过节点 {nid}：类型「{ntype}」不合法"); continue
         segs = []
+        empty = 0
         if ntype in ("事件", "结局"):
             for s in (n.get("segments") or []):
                 if not isinstance(s, dict):
                     continue
                 t = str(s.get("text") or "").strip()
                 if not t:
+                    empty += 1
                     continue
                 c = str(s.get("char") or "").strip() or NARRATOR
                 segs.append({"char": c, "text": t})
             if not segs:
                 errs.append(f"节点 {nid} 没有可用段落，已跳过"); continue
+            if empty:
+                errs.append(f"节点 {nid}：跳过 {empty} 段空台词（每段至少 1 个字）")
+            too_long = [s for s in segs if len(s["text"]) > DIALOGUE_MAX_CHARS]
+            if too_long:
+                errs.append(
+                    f"节点 {nid}：{len(too_long)} 段台词超过 {DIALOGUE_MAX_CHARS} 字"
+                    f"（建议 {DIALOGUE_TARGET_CHARS} 字左右），读起来会累，最好拆句")
         rec = {"id": nid, "type": ntype, "label": label, "segments": segs}
         if ntype == "选项":
-            rec["btn_text"] = str(n.get("btn_text") or "").strip()
+            # AI 有时会把「｜代价：…｜得到：…」一起塞进按钮文字，这里只留按钮本身
+            btn = str(n.get("btn_text") or "").strip()
+            btn = btn.replace("｜", "|").split("|")[0].strip()
+            rec["btn_text"] = btn
         nodes.append(rec)
         seen.add(nid)
     if not nodes:
@@ -451,8 +505,8 @@ def parse_director_plan(raw):
             text = text[i:j + 1]
     try:
         data = json.loads(text)
-    except Exception:
-        return None, ["AI 返回的不是合法 JSON（可重试一次）"]
+    except json.JSONDecodeError as e:
+        return None, [f"AI 返回的不是合法 JSON（行 {e.lineno}，列 {e.colno}）：{e.msg}"]
     if not isinstance(data, dict):
         return None, ["导演方案顶层不是 JSON 对象"]
     if not isinstance(data.get("scenes"), list) or not data["scenes"]:

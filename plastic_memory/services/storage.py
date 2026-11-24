@@ -6,6 +6,7 @@ import os
 import shutil
 
 from plastic_memory import paths
+from plastic_memory.diagnostics import _trace
 
 
 def atomic_write_text(path, text, *, backup=False):
@@ -16,9 +17,18 @@ def atomic_write_text(path, text, *, backup=False):
     · 失败会抛异常，由调用方提示——但现有文件不会被写坏。
     """
     path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        raise OSError(f"无法创建目录 {path.parent}: {e}") from e
+
     if backup and path.exists():
-        shutil.copy2(path, path.with_name(path.name + ".bak"))
+        try:
+            shutil.copy2(path, path.with_name(path.name + ".bak"))
+        except (OSError, shutil.Error) as e:
+            _trace(f"备份文件失败 {path}: {e}")
+            # 备份失败不阻止写入，继续执行
+
     tmp = path.with_name(path.name + ".tmp")
     try:
         with open(tmp, "w", encoding="utf-8", newline="\n") as f:
@@ -26,12 +36,13 @@ def atomic_write_text(path, text, *, backup=False):
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, path)
-    except Exception:
+    except (OSError, IOError) as e:
+        # 清理临时文件
         try:
             tmp.unlink()
         except OSError:
             pass
-        raise
+        raise OSError(f"无法写入文件 {path}: {e}") from e
 
 
 def save_json(path, data, *, backup=True):
@@ -49,12 +60,17 @@ DEFAULT_SETTINGS = {
 def load_settings():
     """读 settings.json；不存在/读坏都退回默认值，不拦启动。"""
     try:
-        if paths.settings_file().exists():
-            data = json.loads(paths.settings_file().read_text("utf-8"))
+        settings_path = paths.settings_file()
+        if settings_path.exists():
+            data = json.loads(settings_path.read_text("utf-8"))
             if isinstance(data, dict):
                 return data
-    except Exception:
-        pass
+            else:
+                _trace(f"settings.json 格式不是字典，使用默认值")
+    except (OSError, IOError) as e:
+        _trace(f"无法读取 settings.json: {e}")
+    except json.JSONDecodeError as e:
+        _trace(f"settings.json JSON 格式错误 (行 {e.lineno}, 列 {e.colno}): {e.msg}")
     return dict(DEFAULT_SETTINGS)
 
 

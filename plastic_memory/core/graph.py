@@ -2,11 +2,13 @@
 
 import hashlib
 import json
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
+from plastic_memory.ai.cards import renamed_asset
 from plastic_memory.constants import APP_VERSION, NARRATOR, NODE_META, SPEAKER_COLORS
 
 
-OUT_TARGETS = {
+OUT_TARGETS: Dict[str, Tuple[str, ...]] = {
     # 设计文档 4.3.1 连线规则表：出边目标白名单
     "开幕":     ("事件", "乱数选择"),
     "事件":     ("事件", "选项", "结局", "乱数选择"),
@@ -16,30 +18,81 @@ OUT_TARGETS = {
 }
 
 
-class GraphModel:
-    """节点 / 连线的纯数据模型 + 规则引擎 + 序列化。"""
+def _rename_stage(stage: Optional[Dict[str, Any]], old: str, new: str,
+                  counts: Dict[str, int]) -> None:
+    """一个舞台里所有引用这个名字的图片 / 差分替换，就地改名。
 
-    def __init__(self):
-        self.nodes = {}                      # id -> {type,x,y,label,segments,...}
-        self.edges = []                      # [(src_id, dst_id)]
-        self.characters = []                 # [{name,color}] 剧情人物表
-        self.skin = {"dialog": "SAKURA", "choice": "SAKURA"}   # 公用素材皮肤
-        self._seq = 0
-        self._type_serial = {}               # type -> 已用最大序号
-        self.on_change = []                  # 回调列表（编辑器挂状态刷新）
+    Args:
+        stage: 舞台数据字典
+        old: 旧角色名
+        new: 新角色名
+        counts: 改名计数器（原地修改）
+    """
+    for img in (stage or {}).get("images") or []:
+        got = renamed_asset(img.get("asset"), old, new)
+        if got:
+            img["asset"] = got
+            counts["images"] += 1
+        got = renamed_asset(img.get("diff_replace"), old, new)
+        if got:
+            img["diff_replace"] = got
+            counts["images"] += 1
+        for mo in img.get("motions") or []:
+            if mo.get("kind") != "差分":
+                continue
+            got = renamed_asset(mo.get("replace"), old, new)
+            if got:
+                mo["replace"] = got
+                counts["motions"] += 1
+
+
+class GraphModel:
+    """节点 / 连线的纯数据模型 + 规则引擎 + 序列化。
+
+    Attributes:
+        nodes: 节点字典，id -> {type, x, y, label, segments, ...}
+        edges: 连线列表，[(src_id, dst_id)]
+        characters: 角色列表，[{name, color, aliases?}]
+        skin: 公用素材皮肤配置
+        on_change: 数据变更回调列表
+    """
+
+    def __init__(self) -> None:
+        self.nodes: Dict[str, Dict[str, Any]] = {}
+        self.edges: List[Tuple[str, str]] = []
+        self.characters: List[Dict[str, Any]] = []
+        self.skin: Dict[str, str] = {"dialog": "SAKURA", "choice": "SAKURA"}
+        self._seq: int = 0
+        self._type_serial: Dict[str, int] = {}
+        self.on_change: List[Callable[[], None]] = []
 
     # -- 基础 -------------------------------------------------------------
-    def auto_id(self):
+    def auto_id(self) -> str:
+        """生成唯一节点 ID"""
         self._seq += 1
         return f"n{self._seq}"
 
-    def _next_serial(self, ntype):
-        used = [v for v in self._type_serial.values()]
+    def _next_serial(self, ntype: str) -> int:
+        """获取节点类型的下一个序号"""
         n = self._type_serial.get(ntype, 0) + 1
         self._type_serial[ntype] = n
         return n
 
-    def add_node(self, ntype, x, y, node_id=None, label=None):
+    def add_node(self, ntype: str, x: float, y: float,
+                 node_id: Optional[str] = None,
+                 label: Optional[str] = None) -> str:
+        """添加新节点并返回节点 ID。
+
+        Args:
+            ntype: 节点类型（开幕/事件/选项/结局/乱数选择）
+            x: X 坐标
+            y: Y 坐标
+            node_id: 指定 ID（None=自动生成）
+            label: 节点标签（None=自动生成）
+
+        Returns:
+            节点 ID
+        """
         nid = node_id or self.auto_id()
         meta = NODE_META[ntype]
         if label is None:
@@ -59,7 +112,15 @@ class GraphModel:
         self._changed()
         return nid
 
-    def remove_node(self, nid):
+    def remove_node(self, nid: str) -> bool:
+        """删除节点及其关联连线。
+
+        Args:
+            nid: 节点 ID
+
+        Returns:
+            True=删除成功，False=开幕节点不可删除
+        """
         if self.nodes.get(nid, {}).get("type") == "开幕":
             return False                                   # 开幕不可删除
         self.edges = [e for e in self.edges if nid not in e]
@@ -67,8 +128,17 @@ class GraphModel:
         self._changed()
         return True
 
-    def remove_canvas_selection(self, node_ids, edges):
-        """Remove a selection and its incident edges in one model change."""
+    def remove_canvas_selection(self, node_ids: List[str],
+                                edges: List[Tuple[str, str]]) -> Tuple[int, int]:
+        """批量删除选中的节点和连线。
+
+        Args:
+            node_ids: 要删除的节点 ID 列表
+            edges: 要删除的连线列表
+
+        Returns:
+            (删除的节点数, 删除的连线数)
+        """
         removed_nodes = {nid for nid in node_ids
                          if nid in self.nodes and self.nodes[nid]["type"] != "开幕"}
         selected_edges = set(edges)
@@ -84,7 +154,15 @@ class GraphModel:
         return len(removed_nodes), removed_edges
 
     # -- 人物表（设计文档 4.8） ----------------------------------------------
-    def add_character(self, name):
+    def add_character(self, name: str) -> Optional[str]:
+        """添加角色到人物表。
+
+        Args:
+            name: 角色名
+
+        Returns:
+            成功返回角色名，失败返回 None（空名/旁白/重名）
+        """
         name = (name or "").strip()
         if not name or name == NARRATOR:
             return None
@@ -95,11 +173,20 @@ class GraphModel:
         self._changed()
         return name
 
-    def remove_character(self, name):
+    def remove_character(self, name: str) -> None:
+        """从人物表移除角色（不影响已有台词）。"""
         self.characters = [c for c in self.characters if c["name"] != name]
         self._changed()
 
-    def character_color(self, name):
+    def character_color(self, name: str) -> str:
+        """获取角色的显示颜色。
+
+        Args:
+            name: 角色名
+
+        Returns:
+            十六进制颜色代码（如 "#FF5722"）
+        """
         if name == NARRATOR:
             return "#969CA4"
         for c in self.characters:
@@ -107,7 +194,15 @@ class GraphModel:
                 return c["color"]
         return "#969CA4"          # 已删除的人物退回灰色，段落文字仍保留
 
-    def character_refs(self, name):
+    def character_refs(self, name: str) -> List[str]:
+        """查找使用该角色的所有节点标签。
+
+        Args:
+            name: 角色名
+
+        Returns:
+            节点标签列表
+        """
         refs = []
         for nid, n in self.nodes.items():
             for seg in n.get("segments", []):
@@ -116,8 +211,61 @@ class GraphModel:
                     break
         return refs
 
+    def rename_character(self, old: str, new: str) -> Optional[Dict[str, int]]:
+        """人物改名：人物表、台词说话人、舞台图片与差分替换一起改。
+
+        舞台是按文件名找图的（``角色_表情.png``），只改卡片不改文件，立绘和
+        差分就全成了孤儿——所以这里一处改名、处处跟着走，并把旧名字记成别名，
+        故事线里再写旧名字也认得回这个人。
+
+        Args:
+            old: 旧角色名
+            new: 新角色名
+
+        Returns:
+            成功返回改名统计 {characters, segments, images, motions}，
+            失败返回 None（空名/相同/旁白/新名已占用）
+        """
+        old = (old or "").strip()
+        new = (new or "").strip()
+        if not old or not new or old == new:
+            return None
+        if old == NARRATOR or new == NARRATOR:
+            return None
+        if any(c.get("name") == new for c in self.characters):
+            return None
+        counts = {"characters": 0, "segments": 0, "images": 0, "motions": 0}
+        for c in self.characters:
+            if c.get("name") != old:
+                continue
+            c["name"] = new
+            aliases = [a for a in (c.get("aliases") or []) if isinstance(a, str) and a]
+            if old not in aliases:
+                aliases.append(old)
+            c["aliases"] = aliases
+            counts["characters"] += 1
+        for n in self.nodes.values():
+            if n.get("type") == "开幕":
+                _rename_stage(n.get("open_stage") or {}, old, new, counts)
+            for seg in n.get("segments") or []:
+                if seg.get("char") == old:
+                    seg["char"] = new
+                    counts["segments"] += 1
+                _rename_stage(seg.get("stage") or {}, old, new, counts)
+        self._changed()
+        return counts
+
     # -- 规则引擎（设计文档 4.3.1 / 5.1-A5） -------------------------------
-    def can_connect(self, src_id, dst_id):
+    def can_connect(self, src_id: str, dst_id: str) -> Tuple[bool, str]:
+        """检查两个节点是否可以连线。
+
+        Args:
+            src_id: 源节点 ID
+            dst_id: 目标节点 ID
+
+        Returns:
+            (是否可连接, 不可连接的原因)
+        """
         if src_id == dst_id:
             return False, "不能连到自己。"
         s = self.nodes.get(src_id); d = self.nodes.get(dst_id)
@@ -138,7 +286,8 @@ class GraphModel:
             return False, "这两个方块已经连过了。"
         return True, ""
 
-    def out_degree(self, nid):
+    def out_degree(self, nid: str) -> int:
+        """获取节点的出度（出边数量）。"""
         return sum(1 for e in self.edges if e[0] == nid)
 
     def connect(self, src_id, dst_id):
