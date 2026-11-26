@@ -14,7 +14,7 @@ from plastic_memory.services.audio import AudioBus
 from plastic_memory.services.matting import MattingWorker
 from plastic_memory.services.storage import load_settings, save_settings
 from plastic_memory.ui.editor import EditorPage
-from plastic_memory.ui.library import LibraryDialog
+from plastic_memory.ui.library import LibraryDialog, LibraryPage
 from plastic_memory.ui.menu import MainMenu
 from plastic_memory.ui.settings import SettingsDialog
 from plastic_memory.ui.theme import QSS, _apply_dark_palette
@@ -104,13 +104,44 @@ class Shell(QMainWindow):
         self.menu = MainMenu(self)
         self.editor = EditorPage(self)
         self.player = PlayerPage(self)
+
+        # 纷乱回忆和创造回忆页面
+        self.library_play = LibraryPage(
+            self, paths.data_root() / "projects",
+            self.open_editor, self.open_player, mode="play",
+            on_rename=self.on_project_renamed, on_back=self.to_menu
+        )
+        self.library_make = LibraryPage(
+            self, paths.data_root() / "projects",
+            self.open_editor, self.open_player, mode="make",
+            on_rename=self.on_project_renamed, on_back=self.to_menu
+        )
+
         self.stack.addWidget(self.menu)
         self.stack.addWidget(self.editor)
         self.stack.addWidget(self.player)
+        self.stack.addWidget(self.library_play)
+        self.stack.addWidget(self.library_make)
         self.setCentralWidget(self.stack)
 
         if self.settings.get("fullscreen"):
             self.showFullScreen()
+        # 可选依赖（抠图引擎）缺了就问一句：等窗口画出来再问，别挡着启动
+        QTimer.singleShot(1200, self._maybe_offer_deps)
+
+    def _maybe_offer_deps(self):
+        """启动时问一次要不要装抠图引擎；已经装好就不再问。"""
+        if getattr(self, "_deps_asked", False):
+            return
+        self._deps_asked = True
+        # 自检/截图是无人值守跑的，弹一个模态框会把它挂在这里
+        if any(flag in sys.argv for flag in ("--smoke", "--interact", "--screenshot")):
+            return
+        try:
+            from plastic_memory.ui.deps_dialog import ask_then_install
+            ask_then_install(self)
+        except Exception as exc:
+            _trace(f"抠图依赖询问跳过：{type(exc).__name__}：{exc}")
 
     def _load_settings(self):
         return load_settings()
@@ -140,17 +171,18 @@ class Shell(QMainWindow):
         self.setWindowTitle("可塑性记忆")
 
     def open_library(self):
-        LibraryDialog(self, paths.data_root() / "projects", self.open_editor,
-                      self.open_player, mode="play",
-                      current_path=self.editor.project_path,
-                      on_rename=self.on_project_renamed).exec()
+        """纷乱回忆：切换到游玩库页面"""
+        self.library_play._current_path = str(self.editor.project_path) if self.editor.project_path else None
+        self.library_play._refresh()
+        self.stack.setCurrentWidget(self.library_play)
+        self.setWindowTitle("可塑性记忆 · 纷乱回忆")
 
     def open_make(self):
-        """创造回忆：先选历史项目继续编辑，或新建。"""
-        LibraryDialog(self, paths.data_root() / "projects", self.open_editor,
-                      self.open_player, mode="make",
-                      current_path=self.editor.project_path,
-                      on_rename=self.on_project_renamed).exec()
+        """创造回忆：切换到制作库页面"""
+        self.library_make._current_path = str(self.editor.project_path) if self.editor.project_path else None
+        self.library_make._refresh()
+        self.stack.setCurrentWidget(self.library_make)
+        self.setWindowTitle("可塑性记忆 · 创造回忆")
 
     def on_project_renamed(self, old_dir, new_dir):
         """工程文件夹改名后，把编辑/游玩页持有的旧路径换掉。"""

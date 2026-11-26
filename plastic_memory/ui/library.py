@@ -21,14 +21,15 @@ from plastic_memory.qt import (
     QPushButton,
     QShortcut,
     QVBoxLayout,
+    QWidget,
     Qt,
 )
 from plastic_memory.services.project_io import project_name_error, send_folder_to_recycle
 from plastic_memory.services.storage import save_json
 
 
-class LibraryDialog(QDialog):
-    """工程选择器：两种模式。
+class LibraryPage(QWidget):
+    """工程选择器页面：两种模式。
 
     mode="play"（纷乱回忆）：双击游玩，可打开编辑；
     mode="make"（创造回忆）：双击/主按钮＝打开编辑，可新建；
@@ -38,19 +39,28 @@ class LibraryDialog(QDialog):
     """
 
     def __init__(self, parent, projects_root: Path, on_open, on_play, mode="play",
-                 current_path=None, on_rename=None):
+                 current_path=None, on_rename=None, on_back=None):
         super().__init__(parent)
         self.mode = mode
-        self.setWindowTitle("纷乱回忆" if mode == "play" else "创造回忆 · 选择历史项目")
         self.root = Path(projects_root)
         self._on_open = on_open
         self._on_play = on_play
         self._on_rename = on_rename
+        self._on_back = on_back
         self._current_path = str(current_path) if current_path else None
         self.setMinimumSize(520, 420)
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(28, 22, 28, 18)
-        lay.setSpacing(12)
+        lay.setContentsMargins(48, 32, 48, 24)
+        lay.setSpacing(14)
+
+        # 标题栏：带返回按钮
+        head = QHBoxLayout()
+        b_back = QPushButton("← 返回")
+        b_back.setObjectName("btnGhost")
+        b_back.clicked.connect(self._go_back)
+        head.addWidget(b_back)
+        head.addStretch(1)
+        lay.addLayout(head)
 
         t = QLabel("回忆的抽屉" if mode == "play" else "选择要继续制作的回忆")
         t.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:18px; font-weight:700; color:{TEXT_MAIN};")
@@ -98,8 +108,6 @@ class LibraryDialog(QDialog):
             b_open = QPushButton("▶ 试玩")
             b_open.setObjectName("btnGhost")
             b_open.clicked.connect(self._play_selected)
-        b_close = QPushButton("关闭")
-        b_close.setObjectName("btnGhost")
         b_ren = QPushButton("重命名")
         b_ren.setObjectName("btnGhost")
         b_ren.setToolTip("给选中的回忆改名（F2）；文件夹、素材、存档一起跟着改")
@@ -116,7 +124,6 @@ class LibraryDialog(QDialog):
         box.addStretch(1)
         box.addWidget(b_ren)
         box.addWidget(b_del)
-        box.addWidget(b_close)
 
         lay.addWidget(t)
         lay.addWidget(sub)
@@ -157,6 +164,11 @@ class LibraryDialog(QDialog):
         path = item.data(Qt.ItemDataRole.UserRole)
         return path or None
 
+    def _go_back(self):
+        """返回主菜单"""
+        if self._on_back:
+            self._on_back()
+
     def _play_selected(self, *_):
         path = self._selected_path()
         if not path:
@@ -173,30 +185,28 @@ class LibraryDialog(QDialog):
                 "这部回忆还没连完：\n· " + "\n· ".join(errors[:4]) +
                 "\n\n先「打开编辑」把开幕与结局连好吧。")
             return
-        self.accept()
         self._on_play(path)
 
     def _open_selected(self, *_):
         path = self._selected_path()
         if not path:
             return
-        self.accept()
         self._on_open(path)
 
     # make 模式下新建后直接进入编辑
     def _new_project(self):
-        name, ok = QInputDialog.getText(self, "新建回忆", "给这部回忆起个名字：")
+        name, ok = QInputDialog.getText(self.window(), "新建回忆", "给这部回忆起个名字：")
         name = name.strip()
         if not ok or not name:
             return
         bad = set('\\/:*?"<>|') & set(name)
         if bad:
-            QMessageBox.warning(self, "新建回忆",
+            QMessageBox.warning(self.window(), "新建回忆",
                                 f"名字里不能包含这些字符：{''.join(sorted(bad))}")
             return
         fn = self.root / name / "project.json"
         if fn.exists():
-            QMessageBox.warning(self, "新建回忆", "这个名字已经有回忆在用了。")
+            QMessageBox.warning(self.window(), "新建回忆", "这个名字已经有回忆在用了。")
             return
         fn.parent.mkdir(parents=True, exist_ok=True)
         m = GraphModel()
@@ -204,10 +214,9 @@ class LibraryDialog(QDialog):
         try:
             save_json(fn, m.to_dict(), backup=False)
         except Exception as exc:
-            QMessageBox.warning(self, "新建回忆", f"新工程没写进去：{exc}")
+            QMessageBox.warning(self.window(), "新建回忆", f"新工程没写进去：{exc}")
             return
         if self.mode == "make":
-            self.accept()
             self._on_open(str(fn))
         else:
             self._refresh()
@@ -242,7 +251,7 @@ class LibraryDialog(QDialog):
             return
         old_name = Path(path).parent.name
         name, ok = QInputDialog.getText(
-            self, "重命名回忆", "给这部回忆起个新名字：",
+            self.window(), "重命名回忆", "给这部回忆起个新名字：",
             QLineEdit.EchoMode.Normal, old_name)
         if not ok:
             return
@@ -255,17 +264,17 @@ class LibraryDialog(QDialog):
         new_name = str(new_name or "").strip()
         err = project_name_error(new_name)
         if err:
-            QMessageBox.warning(self, "重命名回忆", err)
+            QMessageBox.warning(self.window(), "重命名回忆", err)
             return False
         old_dir = Path(path).parent
         new_dir = old_dir.parent / new_name
         if old_dir.name == new_dir.name:
             return False
         if not old_dir.exists():
-            QMessageBox.warning(self, "重命名回忆", f"找不到「{old_dir.name}」的文件夹。")
+            QMessageBox.warning(self.window(), "重命名回忆", f"找不到「{old_dir.name}」的文件夹。")
             return False
         if new_dir.exists():
-            QMessageBox.warning(self, "重命名回忆",
+            QMessageBox.warning(self.window(), "重命名回忆",
                                 f"已经有一部回忆叫「{new_name}」了，换一个吧。")
             return False
         was_current = False
@@ -278,7 +287,7 @@ class LibraryDialog(QDialog):
             old_dir.rename(new_dir)
         except Exception as exc:
             QMessageBox.critical(
-                self, "重命名失败",
+                self.window(), "重命名失败",
                 f"文件夹没能改名：{exc}\n\n可能被别的程序占用，或没有权限。")
             return False
         new_path = new_dir / "project.json"
@@ -295,7 +304,7 @@ class LibraryDialog(QDialog):
                 self._list.setCurrentRow(i)
                 break
         QMessageBox.information(
-            self, "已改名",
+            self.window(), "已改名",
             f"「{old_dir.name}」已改名为「{new_dir.name}」。\n"
             "素材、存档、备份都跟着一起搬了。")
         return True
@@ -311,7 +320,7 @@ class LibraryDialog(QDialog):
             try:
                 if fn.parent.samefile(Path(self._current_path).parent):
                     QMessageBox.information(
-                        self, "先切走",
+                        self.window(), "先切走",
                         f"「{name}」正在编辑器里开着。\n"
                         "先切到别的回忆（或保存并退出），再回来恢复备份。")
                     return
@@ -320,7 +329,7 @@ class LibraryDialog(QDialog):
         bak = fn.with_name(fn.name + ".bak")
         if not bak.exists():
             QMessageBox.information(
-                self, "没有上一版",
+                self.window(), "没有上一版",
                 f"「{name}」还没有备份（.bak）。\n每次保存后才会留下上一版。")
             return
         try:
@@ -328,13 +337,13 @@ class LibraryDialog(QDialog):
             dropped = fresh.load_dict(json.loads(bak.read_text("utf-8")))
         except Exception as exc:
             QMessageBox.warning(
-                self, "备份也读不出来",
+                self.window(), "备份也读不出来",
                 f"「{name}」的 .bak 不是有效的工程文件：\n{exc}\n\n没有改动任何东西。")
             return
         extra = (f"\n\n备份里有 {len(dropped)} 条连线不符合现行规则，恢复后会被忽略。"
                  if dropped else "")
         ret = QMessageBox.question(
-            self, "从上一版恢复",
+            self.window(), "从上一版恢复",
             f"用上一版备份覆盖「{name}」的工程文件吗？{extra}\n\n"
             f"当前文件会先另存为 {fn.stem}.broken-时间戳{fn.suffix}，不会丢。",
             QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
@@ -346,13 +355,13 @@ class LibraryDialog(QDialog):
                 shutil.copy2(fn, fn.with_name(f"{fn.stem}.broken-{stamp}{fn.suffix}"))
             save_json(fn, fresh.to_dict(), backup=False)
         except Exception as exc:
-            QMessageBox.warning(self, "恢复失败", f"写回工程文件失败：\n{exc}")
+            QMessageBox.warning(self.window(), "恢复失败", f"写回工程文件失败：\n{exc}")
             return
         row = self._list.currentRow()
         self._refresh()
         if self._list.count():
             self._list.setCurrentRow(min(row, self._list.count() - 1))
-        QMessageBox.information(self, "已恢复", f"「{name}」已回到上一版。")
+        QMessageBox.information(self.window(), "已恢复", f"「{name}」已回到上一版。")
 
     def _delete_selected(self, *_):
         """删除选中工程：整个项目文件夹移入回收站。
@@ -386,12 +395,12 @@ class LibraryDialog(QDialog):
     def _warn_busy(self, name):
         """选中的正是编辑器里开着的工程：拒绝删除（测试可覆盖）。"""
         QMessageBox.warning(
-            self, "不能删除",
+            self.window(), "不能删除",
             f"「{name}」正在编辑器里开着。\n先切换到别的回忆，再回来删它。")
 
     def _confirm_delete(self, name, desc):
         """删除确认框；默认聚焦「先留着」，删除是破坏性动作（测试可覆盖）。"""
-        box = QMessageBox(self)
+        box = QMessageBox(self.window())
         box.setWindowTitle("删除回忆")
         box.setIcon(QMessageBox.Icon.Warning)
         box.setText(f"确定删除「{name}」？\n\n{desc}\n\n"
@@ -407,6 +416,38 @@ class LibraryDialog(QDialog):
     def _msg_fail(self, name):
         """移入回收站失败：报错且不动任何数据（测试可覆盖）。"""
         QMessageBox.critical(
-            self, "删除失败",
+            self.window(), "删除失败",
             f"「{name}」没能移入回收站（文件夹可能被其他程序占用）。\n"
             "没有删除任何东西。")
+
+
+# 保留旧的 Dialog 类作为向后兼容包装
+class LibraryDialog(QDialog):
+    """向后兼容的弹窗包装，内部使用 LibraryPage"""
+
+    def __init__(self, parent, projects_root: Path, on_open, on_play, mode="play",
+                 current_path=None, on_rename=None):
+        super().__init__(parent)
+        self.setWindowTitle("纷乱回忆" if mode == "play" else "创造回忆 · 选择历史项目")
+        self.setMinimumSize(520, 420)
+
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+
+        # 包装 on_open 和 on_play，调用后自动关闭对话框
+        def _wrap_open(path):
+            self.accept()
+            on_open(path)
+
+        def _wrap_play(path):
+            self.accept()
+            on_play(path)
+
+        def _wrap_back():
+            self.reject()
+
+        self._page = LibraryPage(
+            self, projects_root, _wrap_open, _wrap_play, mode,
+            current_path, on_rename, _wrap_back
+        )
+        lay.addWidget(self._page)
