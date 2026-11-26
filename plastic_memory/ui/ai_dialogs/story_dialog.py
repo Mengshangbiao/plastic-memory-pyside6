@@ -130,7 +130,7 @@ class AiStoryPage(QWidget):
         row1.addWidget(self._b_adopt)
         row1.addStretch(1)
         v1.addLayout(row1)
-        lay.addWidget(g1, 2)
+        lay.addWidget(g1, 3)
 
         # -- ③ 生成节点 -----------------------------------------------------
         g3 = QFrame()
@@ -146,13 +146,14 @@ class AiStoryPage(QWidget):
         self._b_nodes.clicked.connect(self._do_nodes)
         v3.addWidget(self._b_nodes)
         self._tree = QListWidget()
-        self._tree.setMinimumHeight(140)
+        self._tree.setMinimumHeight(220)
         self._tree.setStyleSheet(
             f"QListWidget {{ background:{PANEL}; border:1px solid {HAIRLINE};"
             " border-radius:4px; outline:none; font-family:'Microsoft YaHei UI';"
-            f" font-size:13px; color:{TEXT_MAIN}; }}"
-            f"QListWidget::item {{ height:28px; padding-left:12px; border-radius:3px; }}")
-        v3.addWidget(self._tree)
+            f" font-size:13px; color:{TEXT_MAIN}; padding:4px; }}"
+            f"QListWidget::item {{ height:32px; padding-left:12px; border-radius:3px; }}"
+            f"QListWidget::item:hover {{ background:rgba(92,141,255,0.08); }}")
+        v3.addWidget(self._tree, 1)
         row3 = QHBoxLayout()
         self._b_insert = QPushButton("插入到画布（自动连线排版）")
         self._b_insert.setObjectName("btnPrimary")
@@ -161,31 +162,7 @@ class AiStoryPage(QWidget):
         row3.addStretch(1)
         row3.addWidget(self._b_insert)
         v3.addLayout(row3)
-        lay.addWidget(g3, 1)
-
-        self._status = QLabel("")
-        self._status.setWordWrap(True)
-        self._status.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:12px; color:{ACCENT};")
-        lay.addWidget(self._status)
-
-        # -- AI 思考过程（仅在返回 reasoning_content 时出现） ------------------
-        self._think_box = QFrame()
-        self._think_box.setObjectName("panel")
-        vt = QVBoxLayout(self._think_box)
-        vt.setContentsMargins(20, 14, 20, 16)
-        vt.setSpacing(8)
-        self._b_think = QPushButton("▸ AI 思考过程")
-        self._b_think.setObjectName("btnGhost")
-        self._b_think.setToolTip("深度思考模型会把推理过程一并返回，点开可以看它怎么想的")
-        self._b_think.clicked.connect(self._toggle_think)
-        vt.addWidget(self._b_think)
-        self._think = QTextEdit()
-        self._think.setReadOnly(True)
-        self._think.setMinimumHeight(160)
-        self._think.setVisible(False)
-        vt.addWidget(self._think)
-        self._think_box.setVisible(False)        # 无思考过程时整区隐藏，不留空白
-        lay.addWidget(self._think_box)
+        lay.addWidget(g3, 2)
 
         self._status = QLabel("")
         self._status.setWordWrap(True)
@@ -338,24 +315,16 @@ class AiStoryPage(QWidget):
                                  and self._draft == self._disk_text)
         self._b_insert.setEnabled(not on and self._plan is not None)
         if on:
-            self._think_box.setVisible(False)   # 新一轮开始，先收起上一轮的思考
-            self._think.clear()
             self._status.setText(text + "（窗口不要关）")
 
-    # -- AI 思考过程 ---------------------------------------------------------
+    # -- AI 思考过程（保留空实现以兼容 worker 调用）--------------------------
     def _ai_thought(self, text):
-        """收到 reasoning_content 就展示；为空（如 zhida-fast-1p5）则整区隐藏。"""
-        text = (text or "").strip()
-        self._think.setPlainText(text)
-        self._think_box.setVisible(bool(text))
-        if not text:
-            self._think.setVisible(False)
-            self._b_think.setText("▸ AI 思考过程")
+        """收到 reasoning_content，但不再展示（已移除展示区）。"""
+        pass
 
     def _toggle_think(self):
-        show = not self._think.isVisible()
-        self._think.setVisible(show)
-        self._b_think.setText(("▾ " if show else "▸ ") + "AI 思考过程")
+        """已移除思考过程展示区。"""
+        pass
 
     # -- ① 梳理 -------------------------------------------------------------
     def _do_outline(self):
