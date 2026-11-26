@@ -11,7 +11,18 @@ from plastic_memory.ai.cards import (
 from plastic_memory.ai.client import ai_outline_md_path, story_revision_prompt
 from plastic_memory.ai.history import ProjectAIHistory
 from plastic_memory.ai.workers import _start_ai_worker
-from plastic_memory.constants import ACCENT, FONT_UI, HAIRLINE, NARRATOR, PANEL, TEXT_MAIN
+from plastic_memory.constants import (
+    ACCENT,
+    ACCENT_BRIGHT,
+    EMOTION,
+    FLOAT,
+    FONT_UI,
+    HAIRLINE,
+    NARRATOR,
+    PANEL,
+    TEXT_MAIN,
+    TEXT_SUB,
+)
 from plastic_memory.core.flow_layout import appended_flow_positions
 from plastic_memory.qt import (
     QDialog,
@@ -33,11 +44,12 @@ from plastic_memory.services.storage import atomic_write_text
 class AiStoryPage(QWidget):
     """AI剧情助手页面：在对话中修订草稿，采用后预览并插入节点。"""
 
-    def __init__(self, parent, editor, on_back=None):
+    def __init__(self, parent, editor, on_back=None, on_preview_nodes=None):
         super().__init__(parent)
         self.editor = editor
         self.shell = editor.shell
         self._on_back = on_back
+        self._on_preview_nodes = on_preview_nodes
         self.setMinimumSize(900, 700)
         self._plan = None                    # 待插入的节点方案
         self._id_map = None                  # AI 短id → 实际 nid
@@ -83,20 +95,68 @@ class AiStoryPage(QWidget):
         # -- ① 梳理 ---------------------------------------------------------
         g1 = QFrame()
         g1.setObjectName("panel")
+        g1.setStyleSheet(f"""
+            QFrame#panel {{
+                background:{PANEL};
+                border:1px solid {HAIRLINE};
+                border-radius:6px;
+            }}
+        """)
         v1 = QVBoxLayout(g1)
         v1.setContentsMargins(20, 16, 20, 16)
         v1.setSpacing(10)
         h1 = QLabel("故事线对话")
-        h1.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:16px; font-weight:700; color:{TEXT_MAIN};")
+        h1.setStyleSheet(f"""
+            font-family:'{FONT_UI}';
+            font-size:16px;
+            font-weight:700;
+            color:{EMOTION['静']};
+        """)
         v1.addWidget(h1)
         panes = QSplitter()
         self._conversation = QListWidget()
         self._conversation.setMinimumWidth(240)
         self._conversation.setWordWrap(True)
+        self._conversation.setStyleSheet(f"""
+            QListWidget {{
+                background:{PANEL};
+                border:1px solid {HAIRLINE};
+                border-radius:4px;
+                outline:none;
+                font-family:'{FONT_UI}';
+                font-size:13px;
+                color:{TEXT_MAIN};
+                padding:4px;
+            }}
+            QListWidget::item {{
+                height:52px;
+                padding:8px 12px;
+                border-radius:4px;
+                margin:2px 0;
+            }}
+            QListWidget::item:hover {{
+                background:{FLOAT};
+            }}
+            QListWidget::item:selected {{
+                background:rgba(79,209,197,0.15);
+                color:{EMOTION['静']};
+            }}
+        """)
         self._conversation.currentRowChanged.connect(self._show_story_turn)
         self._draft_view = QTextEdit()
         self._draft_view.setReadOnly(True)
         self._draft_view.setMinimumHeight(240)
+        self._draft_view.setStyleSheet(f"""
+            QTextEdit {{
+                background:{PANEL};
+                border:1px solid {HAIRLINE};
+                border-radius:4px;
+                font-family:'{FONT_UI}';
+                font-size:13px;
+                color:{TEXT_MAIN};
+                padding:8px;
+            }}
+        """)
         panes.addWidget(self._conversation)
         panes.addWidget(self._draft_view)
         panes.setStretchFactor(1, 1)
@@ -106,6 +166,20 @@ class AiStoryPage(QWidget):
         self._input.setPlaceholderText(
             "输入故事灵感，或告诉 AI 要怎么修改当前草稿。")
         self._input.setFixedHeight(80)
+        self._input.setStyleSheet(f"""
+            QTextEdit {{
+                background:{PANEL};
+                border:1px solid {HAIRLINE};
+                border-radius:4px;
+                font-family:'{FONT_UI}';
+                font-size:13px;
+                color:{TEXT_MAIN};
+                padding:8px;
+            }}
+            QTextEdit:focus {{
+                border:1px solid {ACCENT};
+            }}
+        """)
         v1.addWidget(self._input)
         row1 = QHBoxLayout()
         self._b_outline = QPushButton("🧠 梳理成故事线")
@@ -130,39 +204,41 @@ class AiStoryPage(QWidget):
         row1.addWidget(self._b_adopt)
         row1.addStretch(1)
         v1.addLayout(row1)
-        lay.addWidget(g1, 3)
+        lay.addWidget(g1, 1)
 
-        # -- ③ 生成节点 -----------------------------------------------------
-        g3 = QFrame()
-        g3.setObjectName("panel")
-        v3 = QVBoxLayout(g3)
-        v3.setContentsMargins(20, 16, 20, 16)
-        v3.setSpacing(10)
-        h3 = QLabel("节点预览")
-        h3.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:16px; font-weight:700; color:{TEXT_MAIN};")
-        v3.addWidget(h3)
-        self._b_nodes = QPushButton("🧠 生成节点并预览")
+        # -- ② 生成节点按钮 ------------------------------------------------
+        gen_frame = QFrame()
+        gen_frame.setStyleSheet(f"""
+            QFrame {{
+                background:{PANEL};
+                border:1px solid {HAIRLINE};
+                border-radius:6px;
+                padding:16px 20px;
+            }}
+        """)
+        gen_lay = QHBoxLayout(gen_frame)
+        gen_lay.setSpacing(12)
+
+        gen_label = QLabel("🧠 准备好了？")
+        gen_label.setStyleSheet(f"""
+            font-family:'{FONT_UI}';
+            font-size:16px;
+            font-weight:700;
+            color:{EMOTION['惧']};
+        """)
+        gen_tip = QLabel("故事线采用并保存后，可以一键生成节点结构")
+        gen_tip.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:12px; color:{TEXT_SUB};")
+
+        self._b_nodes = QPushButton("生成节点并预览 →")
         self._b_nodes.setObjectName("btnPrimary")
         self._b_nodes.clicked.connect(self._do_nodes)
-        v3.addWidget(self._b_nodes)
-        self._tree = QListWidget()
-        self._tree.setMinimumHeight(220)
-        self._tree.setStyleSheet(
-            f"QListWidget {{ background:{PANEL}; border:1px solid {HAIRLINE};"
-            " border-radius:4px; outline:none; font-family:'Microsoft YaHei UI';"
-            f" font-size:13px; color:{TEXT_MAIN}; padding:4px; }}"
-            f"QListWidget::item {{ height:32px; padding-left:12px; border-radius:3px; }}"
-            f"QListWidget::item:hover {{ background:rgba(92,141,255,0.08); }}")
-        v3.addWidget(self._tree, 1)
-        row3 = QHBoxLayout()
-        self._b_insert = QPushButton("插入到画布（自动连线排版）")
-        self._b_insert.setObjectName("btnPrimary")
-        self._b_insert.setEnabled(False)
-        self._b_insert.clicked.connect(self._insert_plan)
-        row3.addStretch(1)
-        row3.addWidget(self._b_insert)
-        v3.addLayout(row3)
-        lay.addWidget(g3, 2)
+
+        gen_lay.addWidget(gen_label)
+        gen_lay.addWidget(gen_tip, 1)
+        gen_lay.addStretch(1)
+        gen_lay.addWidget(self._b_nodes)
+
+        lay.addWidget(gen_frame)
 
         self._status = QLabel("")
         self._status.setWordWrap(True)
@@ -231,8 +307,6 @@ class AiStoryPage(QWidget):
 
     def _invalidate_nodes(self):
         self._plan = None
-        self._tree.clear()
-        self._b_insert.setEnabled(False)
 
     def _ensure_current_md(self):
         _, digest, error = self._read_md()
@@ -313,7 +387,6 @@ class AiStoryPage(QWidget):
                                  and bool(self._draft.strip()) and self._draft != self._disk_text)
         self._b_nodes.setEnabled(not on and bool(self._disk_text.strip())
                                  and self._draft == self._disk_text)
-        self._b_insert.setEnabled(not on and self._plan is not None)
         if on:
             self._status.setText(text + "（窗口不要关）")
 
@@ -466,8 +539,29 @@ class AiStoryDialog(QDialog):
             if not self._page._running:
                 self.accept()
 
-        self._page = AiStoryPage(self, editor, _wrap_back)
+        def _wrap_preview_nodes(plan, errs):
+            """打开节点预览页面"""
+            if hasattr(editor, 'shell') and hasattr(editor.shell, 'open_node_preview'):
+                # 通过主窗口打开节点预览页面
+                self.accept()  # 先关闭当前对话框
+                editor.shell.open_node_preview(plan, errs)
+            else:
+                # 降级：显示简单提示
+                from plastic_memory.qt import QMessageBox
+                n_nodes = len(plan.get("nodes", []))
+                QMessageBox.information(
+                    self, "节点已生成",
+                    f"生成了 {n_nodes} 个节点，但无法打开预览页面。")
+
+        self._page = AiStoryPage(self, editor, _wrap_back, _wrap_preview_nodes)
         lay.addWidget(self._page)
+
+    def __getattr__(self, name):
+        """把页面属性透出来，旧的 dialog._xxx 调用不受影响。"""
+        page = self.__dict__.get("_page")
+        if page is not None:
+            return getattr(page, name)
+        raise AttributeError(name)
 
     def reject(self):
         if not self._page._running:

@@ -117,6 +117,9 @@ class Shell(QMainWindow):
             on_rename=self.on_project_renamed, on_back=self.to_menu
         )
 
+        # 节点预览页面（占位，实际在需要时创建）
+        self.node_preview = None
+
         self.stack.addWidget(self.menu)
         self.stack.addWidget(self.editor)
         self.stack.addWidget(self.player)
@@ -204,6 +207,47 @@ class Shell(QMainWindow):
         self.stack.setCurrentWidget(self.player)
         self.setWindowTitle("可塑性记忆 · 游玩")
         self.player.load(path)
+
+    def open_node_preview(self, plan, errs=None):
+        """打开节点预览页面"""
+        from plastic_memory.ui.node_preview import NodePreviewPage
+        from plastic_memory.ui.node_insert_helper import insert_plan_to_canvas
+
+        # 创建或更新节点预览页面
+        if self.node_preview is not None:
+            # 移除旧页面
+            self.stack.removeWidget(self.node_preview)
+            self.node_preview.deleteLater()
+
+        def on_insert(plan):
+            """插入节点到画布"""
+            result = insert_plan_to_canvas(self.editor, plan)
+            skipped = result.get("skipped", [])
+            n_nodes = len(result.get("id_map", {}))
+            n_edges = len(plan.get("edges", [])) - len(skipped)
+
+            self.editor.say(
+                f"AI 已插入 {n_nodes} 个节点、{n_edges} 条连线。"
+                + ("演出与细节请继续用编辑器完善。" if not skipped else
+                   f"有 {len(skipped)} 条连线被规则拦下：{'；'.join(skipped[:3])}")
+            )
+            # 切换回编辑器
+            self.stack.setCurrentWidget(self.editor)
+            self.setWindowTitle("可塑性记忆 · 创造回忆")
+
+        def on_back():
+            """返回编辑器"""
+            self.stack.setCurrentWidget(self.editor)
+            self.setWindowTitle("可塑性记忆 · 创造回忆")
+
+        self.node_preview = NodePreviewPage(
+            self, self.editor, plan,
+            on_back=on_back,
+            on_insert=on_insert
+        )
+        self.stack.addWidget(self.node_preview)
+        self.stack.setCurrentWidget(self.node_preview)
+        self.setWindowTitle("可塑性记忆 · 节点预览")
 
     def open_settings(self):
         SettingsDialog(self, self.settings).exec()
