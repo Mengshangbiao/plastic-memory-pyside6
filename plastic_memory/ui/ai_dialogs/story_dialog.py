@@ -25,19 +25,20 @@ from plastic_memory.qt import (
     QSplitter,
     QTextEdit,
     QVBoxLayout,
+    QWidget,
 )
 from plastic_memory.services.storage import atomic_write_text
 
 
-class AiStoryDialog(QDialog):
-    """Revise a draft in conversation, adopt it, then preview and insert nodes."""
+class AiStoryPage(QWidget):
+    """AI剧情助手页面：在对话中修订草稿，采用后预览并插入节点。"""
 
-    def __init__(self, parent, editor):
+    def __init__(self, parent, editor, on_back=None):
         super().__init__(parent)
         self.editor = editor
         self.shell = editor.shell
-        self.setWindowTitle("AI 剧情助手")
-        self.setMinimumSize(620, 640)
+        self._on_back = on_back
+        self.setMinimumSize(900, 700)
         self._plan = None                    # 待插入的节点方案
         self._id_map = None                  # AI 短id → 实际 nid
         self._running = False
@@ -57,37 +58,54 @@ class AiStoryDialog(QDialog):
                 self._conflicting_draft = True
 
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(24, 18, 24, 14)
-        lay.setSpacing(10)
+        lay.setContentsMargins(48, 32, 48, 24)
+        lay.setSpacing(14)
+
+        # 顶部返回按钮和标题
+        top_bar = QHBoxLayout()
+        b_back = QPushButton("← 返回")
+        b_back.setObjectName("btnGhost")
+        b_back.clicked.connect(self._go_back)
+        top_bar.addWidget(b_back)
+        top_bar.addStretch(1)
+        lay.addLayout(top_bar)
+
+        title_bar = QHBoxLayout()
+        title = QLabel("AI 剧情助手")
+        title.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:20px; font-weight:700; color:{TEXT_MAIN};")
         t = QLabel("与 AI 修订故事线，采用满意的版本后生成节点。")
         t.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:12px; color:#969CA4;")
-        lay.addWidget(t)
+        title_bar.addWidget(title)
+        title_bar.addStretch(1)
+        title_bar.addWidget(t)
+        lay.addLayout(title_bar)
 
         # -- ① 梳理 ---------------------------------------------------------
         g1 = QFrame()
         g1.setObjectName("panel")
         v1 = QVBoxLayout(g1)
-        v1.setContentsMargins(12, 10, 12, 10)
-        v1.setSpacing(6)
+        v1.setContentsMargins(20, 16, 20, 16)
+        v1.setSpacing(10)
         h1 = QLabel("故事线对话")
-        h1.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:14px; font-weight:700; color:{TEXT_MAIN};")
+        h1.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:16px; font-weight:700; color:{TEXT_MAIN};")
         v1.addWidget(h1)
         panes = QSplitter()
         self._conversation = QListWidget()
-        self._conversation.setMinimumWidth(180)
+        self._conversation.setMinimumWidth(240)
         self._conversation.setWordWrap(True)
         self._conversation.currentRowChanged.connect(self._show_story_turn)
         self._draft_view = QTextEdit()
         self._draft_view.setReadOnly(True)
-        self._draft_view.setMinimumHeight(180)
+        self._draft_view.setMinimumHeight(240)
         panes.addWidget(self._conversation)
         panes.addWidget(self._draft_view)
         panes.setStretchFactor(1, 1)
+        panes.setSizes([280, 520])
         v1.addWidget(panes, 1)
         self._input = QTextEdit()
         self._input.setPlaceholderText(
             "输入故事灵感，或告诉 AI 要怎么修改当前草稿。")
-        self._input.setFixedHeight(68)
+        self._input.setFixedHeight(80)
         v1.addWidget(self._input)
         row1 = QHBoxLayout()
         self._b_outline = QPushButton("🧠 梳理成故事线")
@@ -118,22 +136,22 @@ class AiStoryDialog(QDialog):
         g3 = QFrame()
         g3.setObjectName("panel")
         v3 = QVBoxLayout(g3)
-        v3.setContentsMargins(12, 10, 12, 10)
-        v3.setSpacing(6)
+        v3.setContentsMargins(20, 16, 20, 16)
+        v3.setSpacing(10)
         h3 = QLabel("节点预览")
-        h3.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:14px; font-weight:700; color:{TEXT_MAIN};")
+        h3.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:16px; font-weight:700; color:{TEXT_MAIN};")
         v3.addWidget(h3)
         self._b_nodes = QPushButton("🧠 生成节点并预览")
         self._b_nodes.setObjectName("btnPrimary")
         self._b_nodes.clicked.connect(self._do_nodes)
         v3.addWidget(self._b_nodes)
         self._tree = QListWidget()
-        self._tree.setMinimumHeight(100)
+        self._tree.setMinimumHeight(140)
         self._tree.setStyleSheet(
             f"QListWidget {{ background:{PANEL}; border:1px solid {HAIRLINE};"
             " border-radius:4px; outline:none; font-family:'Microsoft YaHei UI';"
-            f" font-size:12px; color:{TEXT_MAIN}; }}"
-            f"QListWidget::item {{ height:24px; padding-left:10px; border-radius:3px; }}")
+            f" font-size:13px; color:{TEXT_MAIN}; }}"
+            f"QListWidget::item {{ height:28px; padding-left:12px; border-radius:3px; }}")
         v3.addWidget(self._tree)
         row3 = QHBoxLayout()
         self._b_insert = QPushButton("插入到画布（自动连线排版）")
@@ -154,8 +172,8 @@ class AiStoryDialog(QDialog):
         self._think_box = QFrame()
         self._think_box.setObjectName("panel")
         vt = QVBoxLayout(self._think_box)
-        vt.setContentsMargins(12, 8, 12, 10)
-        vt.setSpacing(6)
+        vt.setContentsMargins(20, 14, 20, 16)
+        vt.setSpacing(8)
         self._b_think = QPushButton("▸ AI 思考过程")
         self._b_think.setObjectName("btnGhost")
         self._b_think.setToolTip("深度思考模型会把推理过程一并返回，点开可以看它怎么想的")
@@ -163,19 +181,17 @@ class AiStoryDialog(QDialog):
         vt.addWidget(self._b_think)
         self._think = QTextEdit()
         self._think.setReadOnly(True)
-        self._think.setMinimumHeight(120)
+        self._think.setMinimumHeight(160)
         self._think.setVisible(False)
         vt.addWidget(self._think)
         self._think_box.setVisible(False)        # 无思考过程时整区隐藏，不留空白
         lay.addWidget(self._think_box)
 
-        box = QHBoxLayout()
-        b_close = QPushButton("关闭")
-        b_close.setObjectName("btnGhost")
-        b_close.clicked.connect(self.reject)
-        box.addStretch(1)
-        box.addWidget(b_close)
-        lay.addLayout(box)
+        self._status = QLabel("")
+        self._status.setWordWrap(True)
+        self._status.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:13px; color:{ACCENT};")
+        lay.addWidget(self._status)
+
         self._show_story_history()
         self._refresh_md_status()
         notes = [note for note in (history_note, disk_note) if note]
@@ -183,6 +199,13 @@ class AiStoryDialog(QDialog):
             notes.append("故事线文件在外部有变化。请点「读取文件」后继续。")
         if notes:
             self._status.setText(" ".join(notes))
+
+    def _go_back(self):
+        """返回编辑器"""
+        if self._running:
+            return
+        if self._on_back:
+            self._on_back()
 
     # -- 状态与工具 ---------------------------------------------------------
     def _md_path(self):
@@ -457,12 +480,32 @@ class AiStoryDialog(QDialog):
         self._tree.addItem("已插入画布 ✓（双击节点继续编辑文本与演出）")
         self._status.setText("插入完成。记得 Ctrl+S 保存工程。")
 
+
+# 保留旧的 Dialog 类作为向后兼容包装
+class AiStoryDialog(QDialog):
+    """向后兼容的弹窗包装"""
+
+    def __init__(self, parent, editor):
+        super().__init__(parent)
+        self.setWindowTitle("AI 剧情助手")
+        self.setMinimumSize(920, 700)
+
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+
+        def _wrap_back():
+            if not self._page._running:
+                self.accept()
+
+        self._page = AiStoryPage(self, editor, _wrap_back)
+        lay.addWidget(self._page)
+
     def reject(self):
-        if not self._running:
+        if not self._page._running:
             super().reject()
 
     def closeEvent(self, event):
-        if self._running:
+        if self._page._running:
             event.ignore()
         else:
             super().closeEvent(event)

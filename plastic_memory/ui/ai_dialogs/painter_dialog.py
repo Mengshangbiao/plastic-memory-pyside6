@@ -56,13 +56,14 @@ def _image_icon(path, side):
     return QIcon() if image.isNull() else QIcon(QPixmap.fromImage(image))
 
 
-class PainterDialog(QDialog):
-    """Create or revise assets and retain the conversation with the project."""
+class PainterPage(QWidget):
+    """AI画师页面：创建或修订素材，保留与工程的对话历史。"""
 
-    def __init__(self, parent, editor, prefill=None):
+    def __init__(self, parent, editor, prefill=None, on_back=None):
         super().__init__(parent)
         self.editor = editor
         self.settings = editor.shell.settings
+        self._on_back = on_back
         self._thread = None
         self._worker = None
         project_path = getattr(editor, "project_path", None) or editor.assets.project_path
@@ -82,17 +83,25 @@ class PainterDialog(QDialog):
                             and isinstance(ref.get("label"), str)] if isinstance(references, list) else []
         self._supports_refs = painter_supports_references(self.settings)
         self._submission = None
-        self.setWindowTitle("AI 画师")
-        self.setMinimumSize(820, 780)
+        self.setMinimumSize(950, 820)
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(26, 20, 26, 16)
-        lay.setSpacing(10)
+        lay.setContentsMargins(48, 32, 48, 24)
+        lay.setSpacing(14)
+
+        # 顶部返回按钮
+        top_bar = QHBoxLayout()
+        b_back = QPushButton("← 返回")
+        b_back.setObjectName("btnGhost")
+        b_back.clicked.connect(self._go_back)
+        top_bar.addWidget(b_back)
+        top_bar.addStretch(1)
+        lay.addLayout(top_bar)
 
         head = QHBoxLayout()
-        t = QLabel("画师对话")
-        t.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:18px; font-weight:700; color:{TEXT_MAIN};")
-        sub = QLabel("成图自动入库，立绘和道具可选抠图。")
-        sub.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:11px; color:#5C636B;")
+        t = QLabel("AI 画师")
+        t.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:20px; font-weight:700; color:{TEXT_MAIN};")
+        sub = QLabel("生成并修订素材 · 自动入库 · 可选抠图")
+        sub.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:12px; color:#969CA4;")
         head.addWidget(t)
         head.addStretch(1)
         head.addWidget(sub)
@@ -878,15 +887,43 @@ class PainterDialog(QDialog):
     def _on_fail(self, msg):
         self._status.setText("这次没画成：" + msg)
 
-    def reject(self):
+    def _go_back(self):
+        """返回编辑器"""
         if self._thread is not None and self._thread.isRunning():
             self._status.setText("画师还在出图，等它结束再关。")
+            return
+        if self._on_back:
+            self._on_back()
+
+
+# 保留旧的 Dialog 类作为向后兼容包装
+class PainterDialog(QDialog):
+    """向后兼容的弹窗包装"""
+
+    def __init__(self, parent, editor, prefill=None):
+        super().__init__(parent)
+        self.setWindowTitle("AI 画师")
+        self.setMinimumSize(950, 820)
+
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+
+        def _wrap_back():
+            if self._page._thread is None or not self._page._thread.isRunning():
+                self.accept()
+
+        self._page = PainterPage(self, editor, prefill, _wrap_back)
+        lay.addWidget(self._page)
+
+    def reject(self):
+        if self._page._thread is not None and self._page._thread.isRunning():
+            self._page._status.setText("画师还在出图，等它结束再关。")
             return
         super().reject()
 
     def closeEvent(self, e):
-        if self._thread is not None and self._thread.isRunning():
-            self._status.setText("画师还在出图，等它结束再关。")
+        if self._page._thread is not None and self._page._thread.isRunning():
+            self._page._status.setText("画师还在出图，等它结束再关。")
             e.ignore()
             return
         super().closeEvent(e)

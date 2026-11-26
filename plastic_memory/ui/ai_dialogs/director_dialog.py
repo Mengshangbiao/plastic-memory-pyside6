@@ -32,13 +32,14 @@ from plastic_memory.qt import (
 from plastic_memory.services.storage import save_settings
 
 
-class DirectorDialog(QDialog):
-    """Preview a shot plan and dispatch its missing images to the painter."""
+class DirectorPage(QWidget):
+    """AI导演页面：把故事线排成一场戏，预览并派发缺失素材。"""
 
-    def __init__(self, parent, editor):
+    def __init__(self, parent, editor, on_back=None):
         super().__init__(parent)
         self.editor = editor
         self.settings = editor.shell.settings
+        self._on_back = on_back
         self._plan = None
         self._compiled = None
         self._catalog = None
@@ -50,17 +51,25 @@ class DirectorDialog(QDialog):
         self._allow_generated = False
         self._thread = None
         self._worker = None
-        self.setWindowTitle("AI 导演")
-        self.setMinimumSize(780, 720)
+        self.setMinimumSize(900, 750)
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(26, 20, 26, 16)
-        lay.setSpacing(10)
+        lay.setContentsMargins(48, 32, 48, 24)
+        lay.setSpacing(14)
+
+        # 顶部返回按钮
+        top_bar = QHBoxLayout()
+        b_back = QPushButton("← 返回")
+        b_back.setObjectName("btnGhost")
+        b_back.clicked.connect(self._go_back)
+        top_bar.addWidget(b_back)
+        top_bar.addStretch(1)
+        lay.addLayout(top_bar)
 
         head = QHBoxLayout()
-        t = QLabel("把故事线排成一场戏")
-        t.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:18px; font-weight:700; color:{TEXT_MAIN};")
-        sub = QLabel("导演只负责分场、分镜、选素材；坐标与动画由工具翻译。")
-        sub.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:11px; color:#5C636B;")
+        t = QLabel("AI 导演")
+        t.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:20px; font-weight:700; color:{TEXT_MAIN};")
+        sub = QLabel("把故事线排成一场戏 · 分场分镜选素材")
+        sub.setStyleSheet(f"font-family:'{FONT_UI}'; font-size:12px; color:#969CA4;")
         head.addWidget(t)
         head.addStretch(1)
         head.addWidget(sub)
@@ -80,7 +89,7 @@ class DirectorDialog(QDialog):
         self._txt = QTextEdit()
         self._txt.setPlaceholderText(
             "贴故事线、大纲或一段灵感。导演会把它拆成场、beat 与镜头；")
-        self._txt.setMinimumHeight(170)
+        self._txt.setMinimumHeight(200)
         lay.addWidget(self._txt)
 
         mode_row = QHBoxLayout()
@@ -418,17 +427,46 @@ class DirectorDialog(QDialog):
             f"AI 导演已插入 {n} 个节点。"
             + (f"（{len(warn)} 条提醒）" if warn else ""),
             warn=bool(warn))
-        self.accept()
+        if self._on_back:
+            self._on_back()
 
-    def reject(self):
+    def _go_back(self):
+        """返回编辑器"""
         if self._thread is not None and self._thread.isRunning():
             self._status.setText("导演还在跑，等它结束再关。")
+            return
+        if self._on_back:
+            self._on_back()
+
+
+# 保留旧的 Dialog 类作为向后兼容包装
+class DirectorDialog(QDialog):
+    """向后兼容的弹窗包装"""
+
+    def __init__(self, parent, editor):
+        super().__init__(parent)
+        self.setWindowTitle("AI 导演")
+        self.setMinimumSize(900, 750)
+
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+
+        def _wrap_back():
+            if self._page._thread is None or not self._page._thread.isRunning():
+                self.accept()
+
+        self._page = DirectorPage(self, editor, _wrap_back)
+        lay.addWidget(self._page)
+
+    def reject(self):
+        if self._page._thread is not None and self._page._thread.isRunning():
+            self._page._status.setText("导演还在跑，等它结束再关。")
             return
         super().reject()
 
     def closeEvent(self, e):
-        if self._thread is not None and self._thread.isRunning():
-            self._status.setText("导演还在跑，等它结束再关。")
+        if self._page._thread is not None and self._page._thread.isRunning():
+            self._page._status.setText("导演还在跑，等它结束再关。")
             e.ignore()
             return
         super().closeEvent(e)
