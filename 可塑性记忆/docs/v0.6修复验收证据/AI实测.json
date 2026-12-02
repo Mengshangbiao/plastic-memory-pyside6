@@ -1,0 +1,19 @@
+{
+  "writer": {
+    "provider": "deepseek",
+    "model": "deepseek-chat",
+    "status": "passed",
+    "characters": 1540,
+    "seconds": 6.97
+  },
+  "director": {
+    "provider": "deepseek",
+    "model": "deepseek-chat",
+    "status": "passed",
+    "errors": [],
+    "nodes": 23,
+    "choices": 5,
+    "endings": 3,
+    "seconds": 17.59
+  }
+}

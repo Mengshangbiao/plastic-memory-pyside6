@@ -1,0 +1,83 @@
+{
+  "date": "2026-12-02",
+  "status": "passed",
+  "unit_tests": 194,
+  "new_image_button_tests": 8,
+  "smoke": "87/87",
+  "interact": "187/187",
+  "native_editor": [
+    {
+      "entry": "context_menu",
+      "qt_platform": "windows",
+      "returncode": 0
+    },
+    {
+      "entry": "double_click",
+      "qt_platform": "windows",
+      "returncode": 0
+    }
+  ],
+  "frozen_player": {
+    "status": "passed",
+    "qt_platform": "windows",
+    "image_buttons": [
+      {
+        "action": "load",
+        "status": "passed",
+        "dialogs": [
+          [
+            "SaveSlotsDialog",
+            true
+          ]
+        ]
+      },
+      {
+        "action": "settings",
+        "status": "passed",
+        "dialogs": [
+          [
+            "SettingsDialog",
+            true
+          ]
+        ]
+      },
+      {
+        "action": "exit",
+        "status": "passed",
+        "dialogs": [
+          [
+            "QMessageBox",
+            true
+          ]
+        ]
+      },
+      {
+        "action": "start",
+        "status": "passed",
+        "dialogs": []
+      },
+      {
+        "action": "legacy_start",
+        "status": "passed",
+        "dialogs": []
+      },
+      {
+        "action": "none",
+        "status": "passed",
+        "dialogs": []
+      }
+    ],
+    "routes": 15,
+    "skins": 9,
+    "diff_continuity": {
+      "node": "n2",
+      "unchanged_frames": 16,
+      "save_load": "passed"
+    }
+  },
+  "unchanged_data_files": 159,
+  "identical_installed_runtime_files": 207,
+  "editor_export_player": "D:\\星\\可塑性记忆\\dist\\player\\player.exe",
+  "installed_player": "D:\\星\\可塑性记忆\\dist\\七秒工坊_可玩包\\play\\game.exe",
+  "backup": "D:\\星\\可塑性记忆\\.temp\\image-buttons-20261202"
+}

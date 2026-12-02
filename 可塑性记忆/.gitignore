@@ -1,0 +1,39 @@
+# Local settings and credentials
+/settings.json
+.env
+.env.*
+!.env.example
+
+# Python and tool caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+/.temp/
+/.box-agent/
+/.box-agent-scratch/
+/.probe/
+.DS_Store
+._*
+
+# Downloaded models and generated releases
+/models/
+/build/
+/dist/
+*.spec
+/*.zip
+
+# Local runtime data and backups
+*.log
+*.tmp
+*.bak
+*.lnk
+*.building/
+*.previous/
+projects/**/saves/
+projects/**/.ai/
+project.broken-*.json
+project.json.broken-*

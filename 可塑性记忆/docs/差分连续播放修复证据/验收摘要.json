@@ -1,0 +1,19 @@
+{
+  "date": "2026-11-30",
+  "unit_tests": 186,
+  "smoke_checks": 87,
+  "interaction_checks": 187,
+  "diff_regressions": 8,
+  "cache_startup_regressions": 3,
+  "native_source_frames": 16,
+  "frozen_frames": 16,
+  "routes": 15,
+  "skins": 9,
+  "live_data_files_unchanged": 159,
+  "installed_runtime_files": 207,
+  "installed_runtime_matches_verified": true,
+  "player_sha256": "696225940f2921f8cffbc9d6f112f3ea7b1c330522e127380832094ec5378df3",
+  "package": "D:\\星\\可塑性记忆\\dist\\七秒工坊_可玩包",
+  "editor_player_discovery": "D:\\星\\可塑性记忆\\dist\\player\\player.exe",
+  "backups": "D:\\星\\可塑性记忆\\.temp\\diff-continuity-fix"
+}

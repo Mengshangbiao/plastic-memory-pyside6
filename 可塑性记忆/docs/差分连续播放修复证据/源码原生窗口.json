@@ -1,0 +1,89 @@
+{
+  "status": "passed",
+  "platform": "windows",
+  "node": "n2",
+  "frames": [
+    {
+      "segment": 2,
+      "elapsed_ms": 0,
+      "sprite_unchanged": true
+    },
+    {
+      "segment": 2,
+      "elapsed_ms": 125,
+      "sprite_unchanged": true
+    },
+    {
+      "segment": 2,
+      "elapsed_ms": 250,
+      "sprite_unchanged": true
+    },
+    {
+      "segment": 2,
+      "elapsed_ms": 500,
+      "sprite_unchanged": true
+    },
+    {
+      "segment": 3,
+      "elapsed_ms": 0,
+      "sprite_unchanged": true
+    },
+    {
+      "segment": 3,
+      "elapsed_ms": 125,
+      "sprite_unchanged": true
+    },
+    {
+      "segment": 3,
+      "elapsed_ms": 250,
+      "sprite_unchanged": true
+    },
+    {
+      "segment": 3,
+      "elapsed_ms": 500,
+      "sprite_unchanged": true
+    },
+    {
+      "segment": 4,
+      "elapsed_ms": 0,
+      "sprite_unchanged": true
+    },
+    {
+      "segment": 4,
+      "elapsed_ms": 125,
+      "sprite_unchanged": true
+    },
+    {
+      "segment": 4,
+      "elapsed_ms": 250,
+      "sprite_unchanged": true
+    },
+    {
+      "segment": 4,
+      "elapsed_ms": 500,
+      "sprite_unchanged": true
+    },
+    {
+      "segment": 5,
+      "elapsed_ms": 0,
+      "sprite_unchanged": true
+    },
+    {
+      "segment": 5,
+      "elapsed_ms": 125,
+      "sprite_unchanged": true
+    },
+    {
+      "segment": 5,
+      "elapsed_ms": 250,
+      "sprite_unchanged": true
+    },
+    {
+      "segment": 5,
+      "elapsed_ms": 500,
+      "sprite_unchanged": true
+    }
+  ],
+  "save_load_keeps_expression": true,
+  "source_project_untouched": true
+}

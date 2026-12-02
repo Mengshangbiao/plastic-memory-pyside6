@@ -1,0 +1,21 @@
+{
+  "package": "C:\\Users\\myr13\\AppData\\Local\\Temp\\可塑性记忆 发布验收 最终 neiqrgzf\\七秒 工坊_可玩包",
+  "launcher": "Windows ShellExecute / BAT",
+  "outside_source_tree": true,
+  "status": "passed",
+  "foreground": 1445620,
+  "window": 266186,
+  "client": [
+    321,
+    261,
+    1920,
+    1080
+  ],
+  "window_title": "可塑性记忆",
+  "pid": 6836,
+  "native_window": true,
+  "opening_screenshot": true,
+  "playing_screenshot": true,
+  "quit_no_mouse": true,
+  "quit_yes_mouse": true
+}

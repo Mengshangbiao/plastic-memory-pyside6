@@ -1,0 +1,784 @@
+{
+  "frozen": true,
+  "platform": "win32",
+  "status": "passed",
+  "routes": [
+    {
+      "choices": [
+        "o1",
+        "o3"
+      ],
+      "ending": "n15",
+      "visited": [
+        "n1",
+        "n2",
+        "n3",
+        "n4",
+        "n5",
+        "n6",
+        "n7",
+        "n9",
+        "n10",
+        "n11",
+        "n14",
+        "x15",
+        "n15"
+      ],
+      "segments": 75,
+      "selections": [
+        {
+          "node": "n6",
+          "visible": [
+            "o1",
+            "o2"
+          ],
+          "chosen": "o1"
+        },
+        {
+          "node": "n10",
+          "visible": [
+            "o3",
+            "o4",
+            "o5"
+          ],
+          "chosen": "o3"
+        }
+      ],
+      "save_load": true,
+      "return_title": true
+    },
+    {
+      "choices": [
+        "o1",
+        "o3"
+      ],
+      "ending": "n16",
+      "visited": [
+        "n1",
+        "n2",
+        "n3",
+        "n4",
+        "n5",
+        "n6",
+        "n7",
+        "n9",
+        "n10",
+        "n11",
+        "n14",
+        "x16",
+        "n16"
+      ],
+      "segments": 75,
+      "selections": [
+        {
+          "node": "n6",
+          "visible": [
+            "o1",
+            "o2"
+          ],
+          "chosen": "o1"
+        },
+        {
+          "node": "n10",
+          "visible": [
+            "o3",
+            "o4",
+            "o5"
+          ],
+          "chosen": "o3"
+        }
+      ],
+      "save_load": true,
+      "return_title": true
+    },
+    {
+      "choices": [
+        "o1",
+        "o3"
+      ],
+      "ending": "n17",
+      "visited": [
+        "n1",
+        "n2",
+        "n3",
+        "n4",
+        "n5",
+        "n6",
+        "n7",
+        "n9",
+        "n10",
+        "n11",
+        "n14",
+        "x17",
+        "n17"
+      ],
+      "segments": 77,
+      "selections": [
+        {
+          "node": "n6",
+          "visible": [
+            "o1",
+            "o2"
+          ],
+          "chosen": "o1"
+        },
+        {
+          "node": "n10",
+          "visible": [
+            "o3",
+            "o4",
+            "o5"
+          ],
+          "chosen": "o3"
+        }
+      ],
+      "save_load": true,
+      "return_title": true
+    },
+    {
+      "choices": [
+        "o1",
+        "o4"
+      ],
+      "ending": "n15",
+      "visited": [
+        "n1",
+        "n2",
+        "n3",
+        "n4",
+        "n5",
+        "n6",
+        "n7",
+        "n9",
+        "n10",
+        "n12",
+        "n14",
+        "x15",
+        "n15"
+      ],
+      "segments": 75,
+      "selections": [
+        {
+          "node": "n6",
+          "visible": [
+            "o1",
+            "o2"
+          ],
+          "chosen": "o1"
+        },
+        {
+          "node": "n10",
+          "visible": [
+            "o3",
+            "o4",
+            "o5"
+          ],
+          "chosen": "o4"
+        }
+      ],
+      "save_load": true,
+      "return_title": true
+    },
+    {
+      "choices": [
+        "o1",
+        "o4"
+      ],
+      "ending": "n16",
+      "visited": [
+        "n1",
+        "n2",
+        "n3",
+        "n4",
+        "n5",
+        "n6",
+        "n7",
+        "n9",
+        "n10",
+        "n12",
+        "n14",
+        "x16",
+        "n16"
+      ],
+      "segments": 75,
+      "selections": [
+        {
+          "node": "n6",
+          "visible": [
+            "o1",
+            "o2"
+          ],
+          "chosen": "o1"
+        },
+        {
+          "node": "n10",
+          "visible": [
+            "o3",
+            "o4",
+            "o5"
+          ],
+          "chosen": "o4"
+        }
+      ],
+      "save_load": true,
+      "return_title": true
+    },
+    {
+      "choices": [
+        "o1",
+        "o4"
+      ],
+      "ending": "n17",
+      "visited": [
+        "n1",
+        "n2",
+        "n3",
+        "n4",
+        "n5",
+        "n6",
+        "n7",
+        "n9",
+        "n10",
+        "n12",
+        "n14",
+        "x17",
+        "n17"
+      ],
+      "segments": 77,
+      "selections": [
+        {
+          "node": "n6",
+          "visible": [
+            "o1",
+            "o2"
+          ],
+          "chosen": "o1"
+        },
+        {
+          "node": "n10",
+          "visible": [
+            "o3",
+            "o4",
+            "o5"
+          ],
+          "chosen": "o4"
+        }
+      ],
+      "save_load": true,
+      "return_title": true
+    },
+    {
+      "choices": [
+        "o1",
+        "o5"
+      ],
+      "ending": "n15",
+      "visited": [
+        "n1",
+        "n2",
+        "n3",
+        "n4",
+        "n5",
+        "n6",
+        "n7",
+        "n9",
+        "n10",
+        "n13",
+        "n14",
+        "x15",
+        "n15"
+      ],
+      "segments": 77,
+      "selections": [
+        {
+          "node": "n6",
+          "visible": [
+            "o1",
+            "o2"
+          ],
+          "chosen": "o1"
+        },
+        {
+          "node": "n10",
+          "visible": [
+            "o3",
+            "o4",
+            "o5"
+          ],
+          "chosen": "o5"
+        }
+      ],
+      "save_load": true,
+      "return_title": true
+    },
+    {
+      "choices": [
+        "o1",
+        "o5"
+      ],
+      "ending": "n16",
+      "visited": [
+        "n1",
+        "n2",
+        "n3",
+        "n4",
+        "n5",
+        "n6",
+        "n7",
+        "n9",
+        "n10",
+        "n13",
+        "n14",
+        "x16",
+        "n16"
+      ],
+      "segments": 77,
+      "selections": [
+        {
+          "node": "n6",
+          "visible": [
+            "o1",
+            "o2"
+          ],
+          "chosen": "o1"
+        },
+        {
+          "node": "n10",
+          "visible": [
+            "o3",
+            "o4",
+            "o5"
+          ],
+          "chosen": "o5"
+        }
+      ],
+      "save_load": true,
+      "return_title": true
+    },
+    {
+      "choices": [
+        "o1",
+        "o5"
+      ],
+      "ending": "n17",
+      "visited": [
+        "n1",
+        "n2",
+        "n3",
+        "n4",
+        "n5",
+        "n6",
+        "n7",
+        "n9",
+        "n10",
+        "n13",
+        "n14",
+        "x17",
+        "n17"
+      ],
+      "segments": 79,
+      "selections": [
+        {
+          "node": "n6",
+          "visible": [
+            "o1",
+            "o2"
+          ],
+          "chosen": "o1"
+        },
+        {
+          "node": "n10",
+          "visible": [
+            "o3",
+            "o4",
+            "o5"
+          ],
+          "chosen": "o5"
+        }
+      ],
+      "save_load": true,
+      "return_title": true
+    },
+    {
+      "choices": [
+        "o2",
+        "o3"
+      ],
+      "ending": "n15",
+      "visited": [
+        "n1",
+        "n2",
+        "n3",
+        "n4",
+        "n5",
+        "n6",
+        "n8",
+        "n9",
+        "n10",
+        "n11",
+        "n14",
+        "x15",
+        "n15"
+      ],
+      "segments": 76,
+      "selections": [
+        {
+          "node": "n6",
+          "visible": [
+            "o1",
+            "o2"
+          ],
+          "chosen": "o2"
+        },
+        {
+          "node": "n10",
+          "visible": [
+            "o3",
+            "o4"
+          ],
+          "chosen": "o3"
+        }
+      ],
+      "save_load": true,
+      "return_title": true
+    },
+    {
+      "choices": [
+        "o2",
+        "o3"
+      ],
+      "ending": "n16",
+      "visited": [
+        "n1",
+        "n2",
+        "n3",
+        "n4",
+        "n5",
+        "n6",
+        "n8",
+        "n9",
+        "n10",
+        "n11",
+        "n14",
+        "x16",
+        "n16"
+      ],
+      "segments": 76,
+      "selections": [
+        {
+          "node": "n6",
+          "visible": [
+            "o1",
+            "o2"
+          ],
+          "chosen": "o2"
+        },
+        {
+          "node": "n10",
+          "visible": [
+            "o3",
+            "o4"
+          ],
+          "chosen": "o3"
+        }
+      ],
+      "save_load": true,
+      "return_title": true
+    },
+    {
+      "choices": [
+        "o2",
+        "o3"
+      ],
+      "ending": "n17",
+      "visited": [
+        "n1",
+        "n2",
+        "n3",
+        "n4",
+        "n5",
+        "n6",
+        "n8",
+        "n9",
+        "n10",
+        "n11",
+        "n14",
+        "x17",
+        "n17"
+      ],
+      "segments": 78,
+      "selections": [
+        {
+          "node": "n6",
+          "visible": [
+            "o1",
+            "o2"
+          ],
+          "chosen": "o2"
+        },
+        {
+          "node": "n10",
+          "visible": [
+            "o3",
+            "o4"
+          ],
+          "chosen": "o3"
+        }
+      ],
+      "save_load": true,
+      "return_title": true
+    },
+    {
+      "choices": [
+        "o2",
+        "o4"
+      ],
+      "ending": "n15",
+      "visited": [
+        "n1",
+        "n2",
+        "n3",
+        "n4",
+        "n5",
+        "n6",
+        "n8",
+        "n9",
+        "n10",
+        "n12",
+        "n14",
+        "x15",
+        "n15"
+      ],
+      "segments": 76,
+      "selections": [
+        {
+          "node": "n6",
+          "visible": [
+            "o1",
+            "o2"
+          ],
+          "chosen": "o2"
+        },
+        {
+          "node": "n10",
+          "visible": [
+            "o3",
+            "o4"
+          ],
+          "chosen": "o4"
+        }
+      ],
+      "save_load": true,
+      "return_title": true
+    },
+    {
+      "choices": [
+        "o2",
+        "o4"
+      ],
+      "ending": "n16",
+      "visited": [
+        "n1",
+        "n2",
+        "n3",
+        "n4",
+        "n5",
+        "n6",
+        "n8",
+        "n9",
+        "n10",
+        "n12",
+        "n14",
+        "x16",
+        "n16"
+      ],
+      "segments": 76,
+      "selections": [
+        {
+          "node": "n6",
+          "visible": [
+            "o1",
+            "o2"
+          ],
+          "chosen": "o2"
+        },
+        {
+          "node": "n10",
+          "visible": [
+            "o3",
+            "o4"
+          ],
+          "chosen": "o4"
+        }
+      ],
+      "save_load": true,
+      "return_title": true
+    },
+    {
+      "choices": [
+        "o2",
+        "o4"
+      ],
+      "ending": "n17",
+      "visited": [
+        "n1",
+        "n2",
+        "n3",
+        "n4",
+        "n5",
+        "n6",
+        "n8",
+        "n9",
+        "n10",
+        "n12",
+        "n14",
+        "x17",
+        "n17"
+      ],
+      "segments": 78,
+      "selections": [
+        {
+          "node": "n6",
+          "visible": [
+            "o1",
+            "o2"
+          ],
+          "chosen": "o2"
+        },
+        {
+          "node": "n10",
+          "visible": [
+            "o3",
+            "o4"
+          ],
+          "chosen": "o4"
+        }
+      ],
+      "save_load": true,
+      "return_title": true
+    }
+  ],
+  "skins": [
+    {
+      "skin": "SAKURA",
+      "choices": 2,
+      "custom_panel_removed": true,
+      "paint_confined": true,
+      "overlap": false
+    },
+    {
+      "skin": "SAKURA",
+      "choices": 3,
+      "custom_panel_removed": true,
+      "paint_confined": true,
+      "overlap": false
+    },
+    {
+      "skin": "SAKURA",
+      "choices": 4,
+      "custom_panel_removed": true,
+      "paint_confined": true,
+      "overlap": false
+    },
+    {
+      "skin": "night",
+      "choices": 2,
+      "custom_panel_removed": true,
+      "paint_confined": true,
+      "overlap": false
+    },
+    {
+      "skin": "night",
+      "choices": 3,
+      "custom_panel_removed": true,
+      "paint_confined": true,
+      "overlap": false
+    },
+    {
+      "skin": "night",
+      "choices": 4,
+      "custom_panel_removed": true,
+      "paint_confined": true,
+      "overlap": false
+    },
+    {
+      "skin": "paper",
+      "choices": 2,
+      "custom_panel_removed": true,
+      "paint_confined": true,
+      "overlap": false
+    },
+    {
+      "skin": "paper",
+      "choices": 3,
+      "custom_panel_removed": true,
+      "paint_confined": true,
+      "overlap": false
+    },
+    {
+      "skin": "paper",
+      "choices": 4,
+      "custom_panel_removed": true,
+      "paint_confined": true,
+      "overlap": false
+    }
+  ],
+  "validation": {
+    "errors": [],
+    "warnings": []
+  },
+  "qt_platform": "windows",
+  "image_buttons": [
+    {
+      "action": "load",
+      "status": "passed",
+      "dialogs": [
+        [
+          "SaveSlotsDialog",
+          true
+        ]
+      ]
+    },
+    {
+      "action": "settings",
+      "status": "passed",
+      "dialogs": [
+        [
+          "SettingsDialog",
+          true
+        ]
+      ]
+    },
+    {
+      "action": "exit",
+      "status": "passed",
+      "dialogs": [
+        [
+          "QMessageBox",
+          true
+        ]
+      ]
+    },
+    {
+      "action": "start",
+      "status": "passed",
+      "dialogs": []
+    },
+    {
+      "action": "legacy_start",
+      "status": "passed",
+      "dialogs": []
+    },
+    {
+      "action": "none",
+      "status": "passed",
+      "dialogs": []
+    }
+  ],
+  "diff_continuity": {
+    "node": "n2",
+    "unchanged_frames": 16,
+    "save_load": "passed"
+  },
+  "source_unchanged": true
+}

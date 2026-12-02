@@ -1,0 +1,392 @@
+{
+  "status": "passed",
+  "method": "Windows keybd_event -> installed IME -> Qt InputMethod",
+  "character_card": {
+    "text": "平静微笑惊讶生气害羞失落",
+    "commits": "平静微笑惊讶生气害羞失落",
+    "events": [
+      {
+        "preedit": "p",
+        "commit": ""
+      },
+      {
+        "preedit": "pi",
+        "commit": ""
+      },
+      {
+        "preedit": "pin",
+        "commit": ""
+      },
+      {
+        "preedit": "ping",
+        "commit": ""
+      },
+      {
+        "preedit": "ping'j",
+        "commit": ""
+      },
+      {
+        "preedit": "ping'ji",
+        "commit": ""
+      },
+      {
+        "preedit": "ping'jin",
+        "commit": ""
+      },
+      {
+        "preedit": "ping'jing",
+        "commit": ""
+      },
+      {
+        "preedit": "",
+        "commit": "平静"
+      },
+      {
+        "preedit": "w",
+        "commit": ""
+      },
+      {
+        "preedit": "we",
+        "commit": ""
+      },
+      {
+        "preedit": "wei",
+        "commit": ""
+      },
+      {
+        "preedit": "wei'x",
+        "commit": ""
+      },
+      {
+        "preedit": "wei'xi",
+        "commit": ""
+      },
+      {
+        "preedit": "wei'xia",
+        "commit": ""
+      },
+      {
+        "preedit": "wei'xiao",
+        "commit": ""
+      },
+      {
+        "preedit": "",
+        "commit": "微笑"
+      },
+      {
+        "preedit": "j",
+        "commit": ""
+      },
+      {
+        "preedit": "ji",
+        "commit": ""
+      },
+      {
+        "preedit": "jin",
+        "commit": ""
+      },
+      {
+        "preedit": "jing",
+        "commit": ""
+      },
+      {
+        "preedit": "jing'y",
+        "commit": ""
+      },
+      {
+        "preedit": "jing'ya",
+        "commit": ""
+      },
+      {
+        "preedit": "",
+        "commit": "惊讶"
+      },
+      {
+        "preedit": "s",
+        "commit": ""
+      },
+      {
+        "preedit": "sh",
+        "commit": ""
+      },
+      {
+        "preedit": "she",
+        "commit": ""
+      },
+      {
+        "preedit": "shen",
+        "commit": ""
+      },
+      {
+        "preedit": "sheng",
+        "commit": ""
+      },
+      {
+        "preedit": "sheng'q",
+        "commit": ""
+      },
+      {
+        "preedit": "sheng'qi",
+        "commit": ""
+      },
+      {
+        "preedit": "",
+        "commit": "生气"
+      },
+      {
+        "preedit": "h",
+        "commit": ""
+      },
+      {
+        "preedit": "ha",
+        "commit": ""
+      },
+      {
+        "preedit": "hai",
+        "commit": ""
+      },
+      {
+        "preedit": "hai'x",
+        "commit": ""
+      },
+      {
+        "preedit": "hai'xi",
+        "commit": ""
+      },
+      {
+        "preedit": "hai'xiu",
+        "commit": ""
+      },
+      {
+        "preedit": "",
+        "commit": "害羞"
+      },
+      {
+        "preedit": "s",
+        "commit": ""
+      },
+      {
+        "preedit": "sh",
+        "commit": ""
+      },
+      {
+        "preedit": "shi",
+        "commit": ""
+      },
+      {
+        "preedit": "shi'l",
+        "commit": ""
+      },
+      {
+        "preedit": "shi'lu",
+        "commit": ""
+      },
+      {
+        "preedit": "shi'luo",
+        "commit": ""
+      },
+      {
+        "preedit": "",
+        "commit": "失落"
+      }
+    ],
+    "preedit_seen": true,
+    "chinese_characters": 12,
+    "passed": true,
+    "neighbor_unchanged": true
+  },
+  "painter": {
+    "text": "平静微笑惊讶生气害羞失落",
+    "commits": "平静微笑惊讶生气害羞失落",
+    "events": [
+      {
+        "preedit": "p",
+        "commit": ""
+      },
+      {
+        "preedit": "pi",
+        "commit": ""
+      },
+      {
+        "preedit": "pin",
+        "commit": ""
+      },
+      {
+        "preedit": "ping",
+        "commit": ""
+      },
+      {
+        "preedit": "ping'j",
+        "commit": ""
+      },
+      {
+        "preedit": "ping'ji",
+        "commit": ""
+      },
+      {
+        "preedit": "ping'jin",
+        "commit": ""
+      },
+      {
+        "preedit": "ping'jing",
+        "commit": ""
+      },
+      {
+        "preedit": "",
+        "commit": "平静"
+      },
+      {
+        "preedit": "w",
+        "commit": ""
+      },
+      {
+        "preedit": "we",
+        "commit": ""
+      },
+      {
+        "preedit": "wei",
+        "commit": ""
+      },
+      {
+        "preedit": "wei'x",
+        "commit": ""
+      },
+      {
+        "preedit": "wei'xi",
+        "commit": ""
+      },
+      {
+        "preedit": "wei'xia",
+        "commit": ""
+      },
+      {
+        "preedit": "wei'xiao",
+        "commit": ""
+      },
+      {
+        "preedit": "",
+        "commit": "微笑"
+      },
+      {
+        "preedit": "j",
+        "commit": ""
+      },
+      {
+        "preedit": "ji",
+        "commit": ""
+      },
+      {
+        "preedit": "jin",
+        "commit": ""
+      },
+      {
+        "preedit": "jing",
+        "commit": ""
+      },
+      {
+        "preedit": "jing'y",
+        "commit": ""
+      },
+      {
+        "preedit": "jing'ya",
+        "commit": ""
+      },
+      {
+        "preedit": "",
+        "commit": "惊讶"
+      },
+      {
+        "preedit": "s",
+        "commit": ""
+      },
+      {
+        "preedit": "sh",
+        "commit": ""
+      },
+      {
+        "preedit": "she",
+        "commit": ""
+      },
+      {
+        "preedit": "shen",
+        "commit": ""
+      },
+      {
+        "preedit": "sheng",
+        "commit": ""
+      },
+      {
+        "preedit": "sheng'q",
+        "commit": ""
+      },
+      {
+        "preedit": "sheng'qi",
+        "commit": ""
+      },
+      {
+        "preedit": "",
+        "commit": "生气"
+      },
+      {
+        "preedit": "h",
+        "commit": ""
+      },
+      {
+        "preedit": "ha",
+        "commit": ""
+      },
+      {
+        "preedit": "hai",
+        "commit": ""
+      },
+      {
+        "preedit": "hai'x",
+        "commit": ""
+      },
+      {
+        "preedit": "hai'xi",
+        "commit": ""
+      },
+      {
+        "preedit": "hai'xiu",
+        "commit": ""
+      },
+      {
+        "preedit": "",
+        "commit": "害羞"
+      },
+      {
+        "preedit": "s",
+        "commit": ""
+      },
+      {
+        "preedit": "sh",
+        "commit": ""
+      },
+      {
+        "preedit": "shi",
+        "commit": ""
+      },
+      {
+        "preedit": "shi'l",
+        "commit": ""
+      },
+      {
+        "preedit": "shi'lu",
+        "commit": ""
+      },
+      {
+        "preedit": "shi'luo",
+        "commit": ""
+      },
+      {
+        "preedit": "",
+        "commit": "失落"
+      }
+    ],
+    "preedit_seen": true,
+    "chinese_characters": 12,
+    "passed": true,
+    "neighbor_unchanged": true
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "package": "D:\\星\\dist\\七秒工坊_可玩包",
+  "player": "D:\\星\\dist\\player\\player.exe",
+  "source_sha256": "e7a5e98f4e1ca6d4185bbf7fb38e3c022a7091af2c7519f35de8e34186ee1316",
+  "player_sha256": "d4fd620909a5d19b01c7fba05b490d6c02c85485d28f5797ee73e9b3aa2c266e",
+  "files": 228,
+  "bytes": 158691492,
+  "nodes": 27,
+  "edges": 29,
+  "validation": {
+    "errors": [],
+    "warnings": []
+  },
+  "source_unchanged": true,
+  "tutorial_updated": true,
+  "development_config_absent": true,
+  "configured_secret_scan": "passed",
+  "saves_empty": true
+}

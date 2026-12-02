@@ -1,0 +1,12 @@
+[
+  {
+    "entry": "context_menu",
+    "qt_platform": "windows",
+    "returncode": 0
+  },
+  {
+    "entry": "double_click",
+    "qt_platform": "windows",
+    "returncode": 0
+  }
+]

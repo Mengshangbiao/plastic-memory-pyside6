@@ -1,0 +1,51 @@
+[
+  {
+    "baseline": true,
+    "platform": "offscreen",
+    "qt_scale": "1",
+    "motion": false,
+    "returncode": 3
+  },
+  {
+    "baseline": false,
+    "platform": "windows",
+    "qt_scale": "1",
+    "motion": false,
+    "returncode": 0
+  },
+  {
+    "baseline": false,
+    "platform": "windows",
+    "qt_scale": "1",
+    "motion": true,
+    "returncode": 0
+  },
+  {
+    "baseline": false,
+    "platform": "windows",
+    "qt_scale": "1.25",
+    "motion": false,
+    "returncode": 0
+  },
+  {
+    "baseline": false,
+    "platform": "windows",
+    "qt_scale": "1.25",
+    "motion": true,
+    "returncode": 0
+  },
+  {
+    "baseline": false,
+    "platform": "windows",
+    "qt_scale": "1.5",
+    "motion": false,
+    "returncode": 0
+  },
+  {
+    "baseline": false,
+    "platform": "windows",
+    "qt_scale": "1.5",
+    "motion": true,
+    "returncode": 0
+  }
+]

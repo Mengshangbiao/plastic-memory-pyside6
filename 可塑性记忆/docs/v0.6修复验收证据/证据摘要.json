@@ -1,0 +1,33 @@
+{
+  "original_data_checked": 117,
+  "changed": [],
+  "platform": "Windows-10-10.0.26200-SP0",
+  "standalone_location": "C:\\Users\\myr13\\AppData\\Local\\Temp\\可塑性记忆 发布验收 最终 neiqrgzf\\七秒 工坊_可玩包",
+  "files": {
+    "AI实测.json": "32616b58a947739b0c399e0d7ce5a55aee23fe160d1775cd0983571398b38042",
+    "交互回归.log": "a3ca87153a0cde2699bfd572b053857905b05ff3b1d2928b4ea5ad6f996e6960",
+    "单元测试.log": "aa2024f885985d3dd76db9afb1012e50bd8fff7272cb1ba9dd33873bd089615c",
+    "原生修复回归.log": "af311426fdba801b6882f96ba6f06d8eda3709fedf6e4a0ac139768c8e14d977",
+    "可玩包清单.json": "32020463a7574b6f3ee495044320fc119eedfadf9202ac509ba4be70b4f497d7",
+    "导演实测方案.json": "b2e50c11cff86f674858008f7aa8e15302c8e5c5eeffdcc2edea31b5bcc2860f",
+    "文件关联启动.json": "cde52867bc19f794a506351a99e1622b649a4b15ca11754d32f6cf5cf0987a1d",
+    "构建环境修复回归.log": "1bc3a58659c50dfbbe8f8ec426a13b0f7fdc69e15871e0f0f0c4309df172e46c",
+    "樱花-2选项.png": "17ea218d86b6b0a92f6b143dd5bc682df901d333cefdc237fb50f5c5587f540e",
+    "樱花-3选项.png": "925b883d37999ad0a01c30f6dcbfe04e60f7670fecfae3be97d5ac1d340ea3d4",
+    "樱花-4选项.png": "a58a541e2eba0fc176fb2e4764c388db0860210a69fbde23cb4393063710f537",
+    "源码通关.json": "87a42bc54ba290102222f6329428952892a5d1b223451a4c9a0499ca6ffe9b37",
+    "独立启动.png": "c95abfe5a9a11df3b226f1482e08360996f054c7470e9fdf1c50165417a26a5d",
+    "独立播放器通关.json": "28023f1343922ca47eb61854ed93777029085d078e553ffff073741651d9975b",
+    "独立游玩.png": "1a68d36d715ca8e3d876cc60e7ea026065c9ef16109b09f360457f5c2579a4de",
+    "画师-1366x768-150.png": "92d207d5aa245964282a5350a1984d2f1819a78de5fbe82dd8bf4a722958cbd3",
+    "画师真实输入法.png": "8fffc6ca933bb8eda3f456aa747876c26199fcad3f3e78c1143b2767bb120b18",
+    "真实输入法.json": "837ee95838ebda0f5d4153369bd85f44d933d72aabc728bd68810b2bf45f8ba1",
+    "窗口缩放矩阵.json": "e00905486331c5ab766f643a8d157db5a565458ba1ed70d0c23df6338a4c9134",
+    "结局-七秒之后.png": "c1e101c49878cd48dfe6fdf8c6173a1697f62e5239809a14c9be7849a5c648b6",
+    "结局-喵之回忆.png": "0c823341bdd7a2e0e8c2a2b09041c6f3a9db26b513c71d9a7a9c1bea407f8ffc",
+    "结局-汪之回忆.png": "7eb074ce03869210f5e20da04f305b5e4e1e7357459720e7bc54a8ca11e98cec",
+    "角色卡真实输入法.png": "f018cfb6a58eb37e5b363617192d6aede9ef3b9ffaefff19ff57a1165385c8df",
+    "退出确认.png": "48a891aaaa799b8659ec16184d08e2c9f65d4df9233929dbb24c6fa81d1419f6",
+    "逻辑自检.log": "7b523ad7c2e3d1895cac0361a2619965062c39223cfd827ffcdd9b4dd3fc0117"
+  }
+}

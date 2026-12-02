@@ -1,0 +1,140 @@
+[
+  {
+    "resolution": [
+      1366,
+      768
+    ],
+    "scale": 1.0,
+    "status": "passed",
+    "platform": "windows",
+    "effective_dpr": 1.0,
+    "painter": {
+      "size": [
+        1050,
+        696
+      ],
+      "scroll_max": 392,
+      "wheel": true,
+      "scrollbar_mouse": true,
+      "reference_import": true
+    },
+    "synthetic_ime": true,
+    "skin_dropdown_mouse": true,
+    "library_mouse": true
+  },
+  {
+    "resolution": [
+      1366,
+      768
+    ],
+    "scale": 1.25,
+    "status": "passed",
+    "platform": "windows",
+    "effective_dpr": 1.25,
+    "painter": {
+      "size": [
+        1050,
+        556
+      ],
+      "scroll_max": 526,
+      "wheel": true,
+      "scrollbar_mouse": true,
+      "reference_import": true
+    },
+    "synthetic_ime": true,
+    "skin_dropdown_mouse": true,
+    "library_mouse": true
+  },
+  {
+    "resolution": [
+      1366,
+      768
+    ],
+    "scale": 1.5,
+    "status": "passed",
+    "platform": "windows",
+    "effective_dpr": 1.5,
+    "painter": {
+      "size": [
+        889,
+        464
+      ],
+      "scroll_max": 618,
+      "wheel": true,
+      "scrollbar_mouse": true,
+      "reference_import": true
+    },
+    "synthetic_ime": true,
+    "skin_dropdown_mouse": true,
+    "library_mouse": true
+  },
+  {
+    "resolution": [
+      1920,
+      1080
+    ],
+    "scale": 1.0,
+    "status": "passed",
+    "platform": "windows",
+    "effective_dpr": 1.0,
+    "painter": {
+      "size": [
+        1050,
+        820
+      ],
+      "scroll_max": 299,
+      "wheel": true,
+      "scrollbar_mouse": true,
+      "reference_import": true
+    },
+    "synthetic_ime": true,
+    "skin_dropdown_mouse": true,
+    "library_mouse": true
+  },
+  {
+    "resolution": [
+      1920,
+      1080
+    ],
+    "scale": 1.25,
+    "status": "passed",
+    "platform": "windows",
+    "effective_dpr": 1.25,
+    "painter": {
+      "size": [
+        1050,
+        806
+      ],
+      "scroll_max": 320,
+      "wheel": true,
+      "scrollbar_mouse": true,
+      "reference_import": true
+    },
+    "synthetic_ime": true,
+    "skin_dropdown_mouse": true,
+    "library_mouse": true
+  },
+  {
+    "resolution": [
+      1920,
+      1080
+    ],
+    "scale": 1.5,
+    "status": "passed",
+    "platform": "windows",
+    "effective_dpr": 1.5,
+    "painter": {
+      "size": [
+        1050,
+        672
+      ],
+      "scroll_max": 420,
+      "wheel": true,
+      "scrollbar_mouse": true,
+      "reference_import": true
+    },
+    "synthetic_ime": true,
+    "skin_dropdown_mouse": true,
+    "library_mouse": true
+  }
+]

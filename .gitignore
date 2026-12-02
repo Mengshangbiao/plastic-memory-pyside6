@@ -15,6 +15,7 @@ venv/
 /.temp/
 /.box-agent/
 /.box-agent-scratch/
+/日常询问2/
 .DS_Store
 ._*
 
@@ -36,3 +37,5 @@ projects/**/saves/
 projects/**/.ai/
 project.broken-*.json
 project.json.broken-*
+
+/黑客松提交材料/
