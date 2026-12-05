@@ -1,25 +1,5869 @@
 {
-  "meta": {
-    "app": "可塑性记忆",
-    "version": "0.6"
+ "meta": {
+  "app": "plastic-memory",
+  "version": "0.6"
+ },
+ "skin": {
+  "dialog": "night",
+  "choice": "night"
+ },
+ "characters": [
+  {
+   "name": "刘看山",
+   "color": "#FFB86B",
+   "role": "记忆工坊店主 / 讲解员",
+   "appearance": "白色小狗，黑鼻子，黑手脚",
+   "want": "把记忆做成能玩的游戏",
+   "fear": "甲方说「再改一版」",
+   "bottom_line": "不糊弄记忆",
+   "style": "干净平涂",
+   "voice_id": "zh-CN-YunxiNeural",
+   "voice_pitch": 0,
+   "expressions": []
   },
-  "skin": {
-    "dialog": "SAKURA",
-    "choice": "SAKURA"
+  {
+   "name": "旁白",
+   "color": "#B9C4D6",
+   "role": "旁白",
+   "appearance": "",
+   "want": "",
+   "fear": "",
+   "bottom_line": "",
+   "style": "",
+   "voice_id": "zh-CN-XiaoxiaoNeural",
+   "voice_pitch": 0,
+   "expressions": []
+  }
+ ],
+ "nodes": [
+  {
+   "id": "start",
+   "type": "开幕",
+   "x": -220,
+   "y": 420,
+   "label": "开幕",
+   "segments": [],
+   "open_stage": {
+    "images": [
+     {
+      "cat": "bg",
+      "asset": "title.png",
+      "x": 800.0,
+      "y": 450.0,
+      "w": 1600.0,
+      "h": 900.0,
+      "rot": 0.0,
+      "opacity": 1.0,
+      "layer": "bg",
+      "motions": []
+     },
+     {
+      "cat": "char",
+      "asset": "刘看山_微笑.png",
+      "x": 1250.0,
+      "y": 560.0,
+      "w": 300.0,
+      "h": 538.0,
+      "rot": 0.0,
+      "opacity": 1.0,
+      "layer": "char",
+      "motions": [],
+      "appear": "fade"
+     },
+     {
+      "cat": "text",
+      "asset": "",
+      "is_text": true,
+      "text": "刘看山筑忆记",
+      "ref": "title_main",
+      "x": 420,
+      "y": 250,
+      "w": 760,
+      "h": 100,
+      "rot": 0.0,
+      "opacity": 1.0,
+      "layer": "char",
+      "motions": [],
+      "size": 72.0,
+      "color": "#FFD9A0",
+      "bold": true
+     },
+     {
+      "cat": "text",
+      "asset": "",
+      "is_text": true,
+      "text": "一部关于记忆工坊的互动教程",
+      "ref": "title_sub",
+      "x": 420,
+      "y": 355,
+      "w": 760,
+      "h": 44,
+      "rot": 0.0,
+      "opacity": 1.0,
+      "layer": "char",
+      "motions": [],
+      "size": 22.0,
+      "color": "#B9C4D6",
+      "bold": false
+     },
+     {
+      "cat": "button",
+      "asset": "start_btn",
+      "x": 470.0,
+      "y": 480.0,
+      "w": 300.0,
+      "h": 72.0,
+      "rot": 0.0,
+      "opacity": 1.0,
+      "layer": "char",
+      "motions": [],
+      "is_button": true,
+      "text": "开始实习",
+      "action": "start"
+     },
+     {
+      "cat": "button",
+      "asset": "load_btn",
+      "x": 470.0,
+      "y": 580.0,
+      "w": 300.0,
+      "h": 72.0,
+      "rot": 0.0,
+      "opacity": 1.0,
+      "layer": "char",
+      "motions": [],
+      "is_button": true,
+      "text": "读取存档",
+      "action": "load"
+     },
+     {
+      "cat": "button",
+      "asset": "exit_btn",
+      "x": 470.0,
+      "y": 680.0,
+      "w": 300.0,
+      "h": 72.0,
+      "rot": 0.0,
+      "opacity": 1.0,
+      "layer": "char",
+      "motions": [],
+      "is_button": true,
+      "text": "离开工坊",
+      "action": "exit"
+     }
+    ]
+   }
   },
-  "characters": [],
-  "nodes": [
+  {
+   "id": "n_intro",
+   "type": "事件",
+   "x": 0,
+   "y": 420,
+   "label": "雪夜来客",
+   "segments": [
     {
-      "id": "start",
-      "type": "开幕",
-      "x": 0.0,
-      "y": 0.0,
-      "label": "开幕",
-      "segments": [],
-      "open_stage": {
-        "images": []
-      }
+     "char": "旁白",
+     "text": "凌晨一点，雪落在「记忆工坊」的招牌上。招牌是暖的，雪是冷的，甲方是急的。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "title.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "bgm": "workshop.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "欢迎光临。本店只做一件事：把记忆做成能玩的游戏。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "title.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_intro_1.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "电话响了。屏幕上显示：白鲸先生（第 18 次来电）。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "title.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "甲方要求：有记忆点、三分钟、零预算、能发手机，最好他不用学。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "title.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_intro_3.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "四十分钟。实习生，跟我来。先教你打开第一扇门。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "title.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_intro_4.wav"
     }
-  ],
-  "edges": []
+   ],
+   "event_props": {
+    "bg": "title.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "r_intro",
+   "type": "乱数选择",
+   "x": 120,
+   "y": 700,
+   "label": "甲方第18次来电",
+   "segments": []
+  },
+  {
+   "id": "n_req_a",
+   "type": "事件",
+   "x": 360,
+   "y": 600,
+   "label": "甲方要记忆点",
+   "segments": [
+    {
+     "char": "旁白",
+     "text": "甲方：「要有记忆点。」",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "title.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "翻译：先让人记住一句台词。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "title.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_req_a_1.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "那就做一部能玩的。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "title.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_req_a_2.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "title.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_req_b",
+   "type": "事件",
+   "x": 360,
+   "y": 700,
+   "label": "甲方要三分钟",
+   "segments": [
+    {
+     "char": "旁白",
+     "text": "甲方：「三分钟，多一秒都算加班。」",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "title.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "三分钟，刚好够一个笑点加一个反转。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "title.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_req_b_1.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "超时部分，算甲方自己的。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "title.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_req_b_2.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "title.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_req_c",
+   "type": "事件",
+   "x": 360,
+   "y": 800,
+   "label": "甲方要零预算",
+   "segments": [
+    {
+     "char": "旁白",
+     "text": "甲方：「零预算，最好还能赚钱。」",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "title.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "零预算好办。难的是「最好还能赚钱」。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "title.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_req_c_1.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "先做出来，再让甲方做梦。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "title.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_req_c_2.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "title.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_menu",
+   "type": "事件",
+   "x": 240,
+   "y": 420,
+   "label": "四扇门",
+   "segments": [
+    {
+     "char": "旁白",
+     "text": "主菜单只有四张卡，像四扇门：纷乱回忆、创造回忆、设置、退出。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_menu.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "「纷乱回忆」是玩别人的；「创造回忆」是做自己的；「设置」救命；「退出」是逃跑。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_menu.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_menu_1.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "点「创造回忆」。别点退出，甲方还在电话那头听着。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_menu.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_menu_2.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "① 主菜单四张卡；② 这次点「创造回忆」；③ 右下角能看到当前版本。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_menu.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    }
+   ],
+   "event_props": {
+    "bg": "shot_menu.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_editor",
+   "type": "事件",
+   "x": 480,
+   "y": 420,
+   "label": "工坊全景",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "这就是工坊。别被黑乎乎吓到，编辑器走性冷淡风，不是停电。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_editor.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_editor_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "左栏是方块库，中间是画布，右栏是人物，顶栏是工具，左栏底部是保存。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_editor.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "① 左栏拖方块；② 中间摆剧情；③ 右栏管人物；④ 顶栏是工具。四区，记住就入门。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_editor.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_editor_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "先按 Ctrl+S。不是因为会丢，是因为我想看你手忙脚乱。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_editor.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_editor_3.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "编辑器每两分钟自动保存一次，并在旁边留一份上一版的 .bak；撤销最多 40 步。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_editor.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    }
+   ],
+   "event_props": {
+    "bg": "shot_editor.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_blocks",
+   "type": "事件",
+   "x": 720,
+   "y": 420,
+   "label": "四种方块",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "能拖的方块四种：事件、选项、结局、乱数。开幕不用拖，每个故事自带一个。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_blocks.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_blocks_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "事件讲剧情，选项问问题，结局收尾，乱数掷骰子。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_blocks.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "颜色也标好了：青的推进、粉的岔路、紫的收尾、黄的随机。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_blocks.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_blocks_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "现在把第一个事件拖到开幕右边。对，像把冰箱贴拍在冰箱上。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_blocks.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_blocks_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_blocks.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_connect",
+   "type": "事件",
+   "x": 960,
+   "y": 420,
+   "label": "把线接上",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "方块不会自己连。拖它右边的锚点，往下一块左边一丢。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_connect.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_connect_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "拖动时出现红色临时线和吸附圆环。看到圆环，松手；没圆环，线会连到空气。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_connect.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "看到圆环再松。爱情和连线都一样，别在没回应的时候松手。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_connect.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_connect_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "连错了？右键那条线，删除。比删聊天记录干脆。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_connect.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_connect_3.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "等一下。在你选之前，先存档。右上角「💾 存档」，三个槽，挑个空的。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_save.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_connect_4.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "存完再选。两个选项通向不同的讲解，读档回来还能看另一条。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_save.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "别嫌麻烦。功能介绍看不全，甲方不会给你补考。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_save.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_connect_6.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_connect.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "o_struct",
+   "type": "选项",
+   "x": 1200,
+   "y": 330,
+   "label": "选择：先看结构",
+   "segments": [],
+   "choice_text": "先看哪边？",
+   "require": [],
+   "btn_text": "先看结构"
+  },
+  {
+   "id": "o_lines",
+   "type": "选项",
+   "x": 1200,
+   "y": 510,
+   "label": "选择：先听台词",
+   "segments": [],
+   "choice_text": "先看哪边？",
+   "require": [],
+   "btn_text": "先听台词"
+  },
+  {
+   "id": "n_struct",
+   "type": "事件",
+   "x": 1440,
+   "y": 300,
+   "label": "骨架",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "先看结构。一个故事 = 一条主脊 + 几个岔路 + 一个收尾。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_connect.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_struct_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "主脊从开幕到结局；岔路用选项；收尾可以不止一个。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_connect.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "结构稳了，再写台词。不然就像先装修再打地基。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_connect.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_struct_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "甲方嘴里的「有记忆点」，翻译过来就是「结构别散」。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_connect.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_struct_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_connect.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_lines",
+   "type": "事件",
+   "x": 1440,
+   "y": 540,
+   "label": "人话",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "先听台词也行。双击事件，在右边文本框里一句一句写。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_text.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_lines_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "每段有说话人、文本、舞台。写一句，搭一段景。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_text.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "别写说明书。写人话。甲方听不懂术语，但听得懂「我不想加班」。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_text.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_lines_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "下一段，我教你把这两条路合回来。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_text.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_lines_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_text.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_merge1",
+   "type": "事件",
+   "x": 1680,
+   "y": 420,
+   "label": "合流",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "两条岔路，最后都要回到同一根主脊。这叫合流。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_connect.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_merge1_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "两个事件各拉一条线到同一个事件，故事重新汇合。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_connect.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "不合流也行，那就是两条平行宇宙。预算不够，先合。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_connect.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_merge1_2.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_connect.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_assets",
+   "type": "事件",
+   "x": 1920,
+   "y": 420,
+   "label": "七个抽屉",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "故事有了，工坊得装修。左下角「导入素材…」，打开七个抽屉。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_import.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_assets_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "背景图、人物图、物品图、点击音、人物音、音效、BGM。七类，够用，不花哨。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_import.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "把图拖进来，或者在抽屉里点「导入素材」。支持拖拽，不支持拖稿。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_import.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_assets_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "① 选抽屉；② 点导入；③ 看缩略图。三步，比泡面还快。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_import.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_assets_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_import.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_import",
+   "type": "事件",
+   "x": 2160,
+   "y": 420,
+   "label": "抠图与导入",
+   "segments": [
+    {
+     "char": "旁白",
+     "text": "以人物为例：① 切到「人物图」；② 导入立绘；③ 列表里出现文件，就算入库。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_import.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "透明背景最好。没有透明背景？点「AI 抠图」，让 AI 当一次美工。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_import.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_import_1.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "三种模式：动漫、通用、人像。选错也能重来，AI 不会记仇。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_import.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_import_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "本店今天的预算：零。所以抠图算我们白嫖 AI。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_import.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_import_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_import.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_char",
+   "type": "事件",
+   "x": 2400,
+   "y": 420,
+   "label": "人物面板",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "每张人物图都要在「人物」面板挂到角色卡上，不然播放器不知道谁是谁。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_editor.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_char_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "角色卡有名字、颜色、音色；立绘按表情分文件。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_editor.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "看山今天只有两种表情：平静，和假装平静的微笑。别给我加戏。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_editor.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_char_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "点「新建」加角色，点「预览与素材」看全套。别把猫认成狗。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_editor.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_char_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_editor.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_text",
+   "type": "事件",
+   "x": 2640,
+   "y": 420,
+   "label": "文本编辑器",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "双击事件打开文本编辑器。左边选段落，右边写台词。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_text.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_text_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "每段可设说话人、正文、字体大小、语速、配音、舞台。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_text.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "① 说话人；② 正文；③ 预览。写错字不扣钱，写废话扣命。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_text.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_text_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "看这句：「甲方说要高级感。」——高级感就是别让他看见进度条。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_text.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_text_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_text.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_stage",
+   "type": "事件",
+   "x": 2880,
+   "y": 420,
+   "label": "舞台与演出",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "台词是骨头，演出是肉。写完点右下角「完成编辑，进入演出」。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_stage.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_stage_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "演出编辑器：左素材、中舞台、右运动列表。拖图到舞台，摆位置、大小、层级。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_stage.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "① 选段落；② 拖图；③ 调层级。背景压最底，人物站中间，按钮浮最上。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_stage.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_stage_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "别把所有东西堆中间。观众的眼睛不是垃圾桶。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_stage.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_stage_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_stage.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_motion",
+   "type": "事件",
+   "x": 3120,
+   "y": 420,
+   "label": "让图动起来",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "静态图也能动。选中图片，点「添加运动」，设终点，再点「播放预览」。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_motion.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_motion_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "起点是现在，运动列表是「接下来发生什么」；可以位移、缩放、旋转、透明、隐藏。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_motion.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "① 添加运动；② 设时间；③ 设终点；④ 预览。顺序错了？拖回去重排。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_motion.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_motion_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "记住：图先摆好再录运动。你不想看一张图边飞边找座位。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_motion.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_motion_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_motion.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_demo",
+   "type": "事件",
+   "x": 3360,
+   "y": 420,
+   "label": "现场走位",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "看好了。我从右边走到中间，只要一条运动。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "workshop.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [
+         {
+          "kind": "变化",
+          "dur": 1800,
+          "sfx": "whoosh.wav",
+          "to": {
+           "x": 1040,
+           "y": 540,
+           "w": 300,
+           "h": 538,
+           "rot": 0.0
+          }
+         }
+        ],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_demo_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "刘看山从门口走到桌前，停住，转身。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "workshop.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1040.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "现在我在中间。播放器里，玩家看到的是「他走过来了」，不是「图片位移了」。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "workshop.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1040.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_demo_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "这就是演出。你不解释，玩家也懂。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "workshop.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1040.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_demo_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "workshop.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_props",
+   "type": "事件",
+   "x": 3600,
+   "y": 420,
+   "label": "事件属性",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "事件属性管四件事：背景、模糊、点击音、BGM。外加一个黑屏转场。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_props.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_props_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "黑屏后切换场景，能遮住人物退场和素材加载。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_props.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "① 选背景；② 勾黑屏；③ 选 BGM；④ 选点击音。四步，转场不穿帮。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_props.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_props_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "别每句话都黑屏。黑屏是幕布，不是眨眼。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_props.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_props_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_props.png",
+    "blur": false,
+    "click": "ui_click.wav",
+    "bgm": "workshop.wav",
+    "blackout": true
+   }
+  },
+  {
+   "id": "n_audio",
+   "type": "事件",
+   "x": 4800,
+   "y": 420,
+   "label": "声音四件套",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "声音四件套：BGM、点击音、人物音、音效。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_audio.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_audio_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "BGM 循环；点击音每次交互响；人物音按台词播；音效给动作。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_audio.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "① 选类型；② 导入；③ 在事件属性里挂上。别把 BGM 挂成点击音，会聋。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_audio.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_audio_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "音量在设置里总控。玩家嫌吵，会调，不会夸你「沉浸」。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_audio.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_audio_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_audio.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_voice",
+   "type": "事件",
+   "x": 5040,
+   "y": 420,
+   "label": "批量配音",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "配音有两种：一句一句录，或者批量生成。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_voice.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_voice_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "角色卡设音色；批量配音按「文本+音色+语速+音调」缓存，改一个字只重配那一句。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_voice.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "① 选角色；② 选音色；③ 批量生成；④ 试听。AI 配音不要钱，但要联网。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_voice.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_voice_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "别让所有角色一个声。观众会以为在听单口相声。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_voice.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_voice_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_voice.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_ai",
+   "type": "事件",
+   "x": 5280,
+   "y": 420,
+   "label": "AI 实习生",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "AI 剧情助手。把灵感、对话记录、或者一大段废话贴进去。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_ai.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_ai_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "先出节拍表，再出故事线，再生成节点；预览后采用，不直接覆盖。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_ai.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "① 贴文本；② 选风格；③ 生成；④ 预览。它是实习生，不是主编。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_ai.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_ai_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "默认编剧通道是知乎直答；也能换 DeepSeek。Key 只存本机。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_ai.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_ai_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_ai.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_dir",
+   "type": "事件",
+   "x": 5520,
+   "y": 420,
+   "label": "AI 导演",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "AI 导演。给它一段台词，它给你排站位、表情、运动。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_director.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_dir_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "生成结果先预览，确认后写回舞台；不满意可以重排。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_director.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "① 选事件；② 写要求；③ 生成；④ 预览并采用。导演会犯错，你负责喊卡。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_director.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_dir_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "它把人物排到对话框后面？正常。AI 没坐过电影院。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_director.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_dir_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_director.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_pain",
+   "type": "事件",
+   "x": 5760,
+   "y": 420,
+   "label": "AI 画师",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "AI 画师。描述场景，出图，不满意就重画。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_painter.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_pain_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "结果进素材库，需要手动挂到舞台；不会自动替换。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_painter.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "① 写提示词；② 选尺寸；③ 生成；④ 导入。画师负责灵感，你负责版权。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_painter.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_pain_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "商用素材自己看清授权。AI 画的也要看。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_painter.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_pain_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_painter.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_build",
+   "type": "事件",
+   "x": 6000,
+   "y": 420,
+   "label": "交片体检",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "交片前，点「创建游戏」。先体检。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_build.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_build_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "红色错误阻断发布；黄色警告确认后可继续；通过后选皮肤、一键黑屏、试玩、导出。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_build.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "① 看体检；② 修错误；③ 选皮肤；④ 试玩；⑤ 导出。别跳过试玩。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_build.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_build_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "试玩不是给我看的，是给「三分钟后会骂你」的玩家看的。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_build.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_build_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_build.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_player",
+   "type": "事件",
+   "x": 6240,
+   "y": 420,
+   "label": "玩家那一侧",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "玩家打开游戏，先看到开始界面。右上角一排：存档、读档、跳过、设置、历史、退出。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_player.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_player_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "3 个存档位；自动、2 倍速、隐藏对话框、全屏；文字速度可调。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_player.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "① 开始；② 读档；③ 设置。第一次玩，别点退出。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_player.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_player_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "结局播完，点「返回标题」。不是自动跳，是给你时间缓一缓。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_player.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_player_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_player.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_export",
+   "type": "事件",
+   "x": 6480,
+   "y": 420,
+   "label": "两种包裹",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "导出有两种：桌面可玩包，和网页包。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_export.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_export_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "桌面包双击启动；网页包丢到静态服务器，手机也能玩，存档可导入导出。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_export.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "① 导出可玩包；② 或导出网页游戏；③ 把整个文件夹发给别人。别只发 exe，素材会哭。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_export.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_export_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "甲方要「能发手机」，网页包就是答案。虽然他的手机可能打不开。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_export.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_export_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_export.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_final",
+   "type": "事件",
+   "x": 6720,
+   "y": 420,
+   "label": "甲方上线",
+   "segments": [
+    {
+     "char": "旁白",
+     "text": "四十分钟到。白鲸先生上线。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "workshop.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "白鲸先生，这是《雪夜工坊》。三分钟，三个结局，能发手机。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "workshop.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_final_1.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "白鲸先生玩了五分钟，问：「为什么刘看山只有两种表情？」",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "workshop.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "预算只够两种。平静，和假装平静的微笑。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "workshop.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_final_3.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "白鲸先生沉默三秒：「……行，有记忆点。最后一遍，你打算怎么交？」",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "workshop.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "最后一个选择。先存档。右上角，三个槽。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_save.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_final_5.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "三个结局各看各的。存完再选，读档还能回来。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_save.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "这次别跟我赌记性。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_save.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_final_7.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "workshop.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_choice",
+   "type": "事件",
+   "x": 6960,
+   "y": 420,
+   "label": "第二组选择",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "到岔路了。事件右边拉两条线，各接一个「选项」方块。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_choice.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_choice_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "选项方块就是按钮：一格写问题，一格写按钮文字。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_choice.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "玩家点哪边，故事走哪边。① 写问题；② 写按钮字；③ 各拉一条出线。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_choice.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_choice_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "第一组选过「先看结构」的玩家，等会儿会多一个隐藏按钮。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_choice.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_choice_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_choice.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "o_steady",
+   "type": "选项",
+   "x": 7200,
+   "y": 300,
+   "label": "选择：稳稳收尾",
+   "segments": [],
+   "choice_text": "这次怎么收尾？",
+   "require": [],
+   "btn_text": "稳稳收尾"
+  },
+  {
+   "id": "o_crash",
+   "type": "选项",
+   "x": 7200,
+   "y": 450,
+   "label": "选择：故意翻车",
+   "segments": [],
+   "choice_text": "这次怎么收尾？",
+   "require": [],
+   "btn_text": "故意翻车"
+  },
+  {
+   "id": "o_all",
+   "type": "选项",
+   "x": 7200,
+   "y": 600,
+   "label": "选择：我全都要（隐藏）",
+   "segments": [],
+   "choice_text": "这次怎么收尾？",
+   "require": [
+    "O:o_struct"
+   ],
+   "btn_text": "我全都要（隐藏）"
+  },
+  {
+   "id": "n_steady",
+   "type": "事件",
+   "x": 7440,
+   "y": 270,
+   "label": "稳稳收尾",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "稳稳收尾：一个结局，干净利落。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "dawn.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_steady_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "结局方块只进不出；播完停在最终画面，点「返回标题」。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "dawn.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "甲方要三分钟，你就给他三分钟。别在片尾放制作名单。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "dawn.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_steady_2.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "dawn.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_crash",
+   "type": "事件",
+   "x": 7440,
+   "y": 480,
+   "label": "故意翻车",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "故意翻车：我拆掉一条线，让体检抓你。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_build_error.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "bgm": "tension.wav",
+     "voice": "v_n_crash_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "红色错误：从开幕走不到结局；黄色警告：死路、孤立节点、事件无文本。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_build_error.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "bgm": "tension.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "错误必须修，警告可以确认后继续。① 看清单；② 双击定位；③ 修完再发布。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_build_error.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "bgm": "tension.wav",
+     "voice": "v_n_crash_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "翻车不可怕，可怕的是翻车了还点「导出」。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_build_error.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "bgm": "tension.wav",
+     "voice": "v_n_crash_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_build_error.png",
+    "blur": false,
+    "click": "",
+    "bgm": "tension.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_all",
+   "type": "事件",
+   "x": 7440,
+   "y": 690,
+   "label": "隐藏路线",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "隐藏路线。只有先看过「结构」，这个按钮才会出现。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_cond.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_all_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "选项的「出现条件」填 o_struct；条件只记当前这一局。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_cond.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "① 选条件；② 勾前置选项；③ 保存。玩家看不到没解锁的按钮。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_cond.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_all_2.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "这就是「我记得你选过什么」——只记这一局，别指望它记到下辈子。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_cond.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_all_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_cond.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "e1",
+   "type": "结局",
+   "x": 7680,
+   "y": 300,
+   "label": "结局：高赞",
+   "segments": [
+    {
+     "char": "旁白",
+     "text": "三天后，游戏上了首页。评论第一条：「刘看山好像我那个不会安慰人的朋友。」",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "dawn.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "高赞。甲方满意。实习生，你转正了。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "dawn.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_e1_1.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "但别骄傲。下一个甲方，可能要求「五彩斑斓的黑」。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "dawn.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_e1_2.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "这个结局看完了。右上角「读档」，回去看另外两条。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "dawn.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    }
+   ],
+   "event_props": {
+    "bg": "dawn.png",
+    "blur": false,
+    "click": "",
+    "bgm": "ending.wav",
+    "blackout": true
+   }
+  },
+  {
+   "id": "e2",
+   "type": "结局",
+   "x": 7680,
+   "y": 480,
+   "label": "结局：被折叠",
+   "segments": [
+    {
+     "char": "旁白",
+     "text": "游戏被折叠了。理由：「疑似 AI 生成，缺乏人类情感。」",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "workshop.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "bgm": "tension.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "被折叠。甲方沉默。你沉默。我……也沉默。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "workshop.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "bgm": "tension.wav",
+     "voice": "v_e2_1.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "至少证明了一件事：AI 做得再像，最后拍板的还得是人。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "workshop.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "bgm": "tension.wav",
+     "voice": "v_e2_2.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "这个结局看完了。右上角「读档」，回去看另外两条。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "workshop.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "bgm": "tension.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "workshop.png",
+    "blur": false,
+    "click": "",
+    "bgm": "tension.wav",
+    "blackout": true
+   }
+  },
+  {
+   "id": "e3",
+   "type": "结局",
+   "x": 7680,
+   "y": 660,
+   "label": "结局：看山的追问",
+   "segments": [
+    {
+     "char": "旁白",
+     "text": "没有人点赞。但凌晨三点，一条私信：「谢谢你。我把我爸的呼噜声做成了 BGM。」",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "dawn.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "看，记忆工坊开门了。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "dawn.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_e3_1.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "这个结局看完了。右上角「读档」，另外两条还在。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "dawn.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "现在，你想做的第一部游戏，第一句台词是什么？",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "dawn.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1250.0,
+        "y": 540.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_e3_3.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "dawn.png",
+    "blur": false,
+    "click": "",
+    "bgm": "ending.wav",
+    "blackout": true
+   }
+  }
+ ],
+ "edges": [
+  {
+   "from": "start",
+   "to": "n_intro"
+  },
+  {
+   "from": "n_intro",
+   "to": "r_intro"
+  },
+  {
+   "from": "r_intro",
+   "to": "n_req_a"
+  },
+  {
+   "from": "r_intro",
+   "to": "n_req_b"
+  },
+  {
+   "from": "r_intro",
+   "to": "n_req_c"
+  },
+  {
+   "from": "n_req_a",
+   "to": "n_menu"
+  },
+  {
+   "from": "n_req_b",
+   "to": "n_menu"
+  },
+  {
+   "from": "n_req_c",
+   "to": "n_menu"
+  },
+  {
+   "from": "n_menu",
+   "to": "n_editor"
+  },
+  {
+   "from": "n_editor",
+   "to": "n_blocks"
+  },
+  {
+   "from": "n_blocks",
+   "to": "n_connect"
+  },
+  {
+   "from": "n_connect",
+   "to": "o_struct"
+  },
+  {
+   "from": "n_connect",
+   "to": "o_lines"
+  },
+  {
+   "from": "o_struct",
+   "to": "n_struct"
+  },
+  {
+   "from": "o_lines",
+   "to": "n_lines"
+  },
+  {
+   "from": "n_struct",
+   "to": "n_merge1"
+  },
+  {
+   "from": "n_lines",
+   "to": "n_merge1"
+  },
+  {
+   "from": "n_merge1",
+   "to": "n_assets"
+  },
+  {
+   "from": "n_assets",
+   "to": "n_import"
+  },
+  {
+   "from": "n_import",
+   "to": "n_char"
+  },
+  {
+   "from": "n_char",
+   "to": "n_text"
+  },
+  {
+   "from": "n_text",
+   "to": "n_stage"
+  },
+  {
+   "from": "n_stage",
+   "to": "n_motion"
+  },
+  {
+   "from": "n_motion",
+   "to": "n_demo"
+  },
+  {
+   "from": "n_demo",
+   "to": "n_props"
+  },
+  {
+   "from": "n_props",
+   "to": "n_audio"
+  },
+  {
+   "from": "n_audio",
+   "to": "n_voice"
+  },
+  {
+   "from": "n_voice",
+   "to": "n_ai"
+  },
+  {
+   "from": "n_ai",
+   "to": "n_dir"
+  },
+  {
+   "from": "n_dir",
+   "to": "n_pain"
+  },
+  {
+   "from": "n_pain",
+   "to": "n_build"
+  },
+  {
+   "from": "n_build",
+   "to": "n_player"
+  },
+  {
+   "from": "n_player",
+   "to": "n_export"
+  },
+  {
+   "from": "n_export",
+   "to": "n_final"
+  },
+  {
+   "from": "n_final",
+   "to": "n_choice"
+  },
+  {
+   "from": "n_choice",
+   "to": "o_steady"
+  },
+  {
+   "from": "n_choice",
+   "to": "o_crash"
+  },
+  {
+   "from": "n_choice",
+   "to": "o_all"
+  },
+  {
+   "from": "o_steady",
+   "to": "n_steady"
+  },
+  {
+   "from": "o_crash",
+   "to": "n_crash"
+  },
+  {
+   "from": "o_all",
+   "to": "n_all"
+  },
+  {
+   "from": "n_steady",
+   "to": "e1"
+  },
+  {
+   "from": "n_crash",
+   "to": "e2"
+  },
+  {
+   "from": "n_all",
+   "to": "e3"
+  }
+ ]
 }

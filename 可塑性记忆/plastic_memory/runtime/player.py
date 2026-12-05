@@ -1447,11 +1447,22 @@ class PlayerPage(QWidget):
             it.deleteLater()
         self._choice_items = []
 
+    def _play_ui_click(self):
+        """播放全局 UI 点击音；没有该素材时静默，旧工程不受影响。"""
+        try:
+            path = self.assets.path("click", "ui_click.wav")
+            if path.exists():
+                self.audio.play_sfx(path)
+        except Exception:
+            pass
+
     def _click(self):
         if self._blackout_active:           # 黑屏转场中不推进
             return
         if self._hist_open:                 # 回看历史时点击不推进（只关闭）
             return
+        # 全局交互点击音：只在玩家真实点击时响，自动/跳过走 _advance 不受影响。
+        self._play_ui_click()
         if self._phase == "opening":
             if not self._has_start:
                 self._start_game()
