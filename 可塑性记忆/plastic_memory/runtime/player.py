@@ -938,8 +938,6 @@ class PlayerPage(QWidget):
         self._start_nid = starts[0]
         self._goto(self._start_nid)
         self._fit_stage()          # 进入游玩时按当前（可能已全屏）尺寸精确铺满
-        self._toast_show("鼠标移到右上角：存档/读档/跳过/设置/历史；"
-                         "空格或回车也能推进对话", 2600)
 
     def _apply_skin(self):
         sk = self.model.skin if self.model else {"dialog": "SAKURA", "choice": "SAKURA"}
