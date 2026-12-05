@@ -779,7 +779,7 @@
     },
     {
      "char": "刘看山",
-     "text": "点「创造回忆」。别点退出，甲方还在电话那头听着。",
+     "text": "先点「设置」。别急着创造，先把音台调好；甲方还在电话那头听着。",
      "stage": {
       "images": [
        {
@@ -813,7 +813,7 @@
     },
     {
      "char": "旁白",
-     "text": "① 主菜单四张卡；② 这次点「创造回忆」；③ 右下角能看到当前版本。",
+     "text": "① 主菜单四张卡；② 这次先点「设置」；③ 设置里能调音量、字速、全屏和 AI。",
      "stage": {
       "images": [
        {
@@ -847,6 +847,292 @@
    ],
    "event_props": {
     "bg": "shot_menu.png",
+    "blur": false,
+    "click": "",
+    "bgm": "workshop.wav",
+    "blackout": false
+   }
+  },
+  {
+   "id": "n_settings",
+   "type": "事件",
+   "x": 360,
+   "y": 420,
+   "label": "先调设置",
+   "segments": [
+    {
+     "char": "刘看山",
+     "text": "很多人一辈子不点设置，然后怪游戏没声音。来，先看这页。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_settings.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": [],
+        "appear": "fade"
+       }
+      ]
+     },
+     "voice": "v_n_settings_0.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "上半截是「玩的时候用」：游戏总音量、人物音量、背景音量，还有文字速度。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_settings.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "总音量是总闸。人物和背景各自再拉一根，谁吵就压谁。字慢就拉快，别硬撑。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_settings.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_settings_2.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "勾「全屏显示」；游戏中按 F 也能全屏。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_settings.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "下半截是 AI 工作台：编剧、导演、画师，三个角色。每个都能单独配通道、模型、Key。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_settings.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_settings_4.wav"
+    },
+    {
+     "char": "旁白",
+     "text": "三个 Key 分开存在本机 settings.json，不会上传；哪个角色不填，只影响它自己。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_settings.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     }
+    },
+    {
+     "char": "刘看山",
+     "text": "没 Key 也能手工做完整部游戏。AI 是实习生，不是公章。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_settings.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_微笑.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_settings_6.wav"
+    },
+    {
+     "char": "刘看山",
+     "text": "调完点保存，回首页，点「创造回忆」。这次可以进门了。",
+     "stage": {
+      "images": [
+       {
+        "cat": "bg",
+        "asset": "shot_settings.png",
+        "x": 800.0,
+        "y": 450.0,
+        "w": 1600.0,
+        "h": 900.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "bg",
+        "motions": [],
+        "appear": "fade"
+       },
+       {
+        "cat": "char",
+        "asset": "刘看山_平静.png",
+        "x": 1432.0,
+        "y": 515.0,
+        "w": 300.0,
+        "h": 538.0,
+        "rot": 0.0,
+        "opacity": 1.0,
+        "layer": "char",
+        "motions": []
+       }
+      ]
+     },
+     "voice": "v_n_settings_7.wav"
+    }
+   ],
+   "event_props": {
+    "bg": "shot_settings.png",
     "blur": false,
     "click": "",
     "bgm": "workshop.wav",
@@ -5723,6 +6009,10 @@
   },
   {
    "from": "n_menu",
+   "to": "n_settings"
+  },
+  {
+   "from": "n_settings",
    "to": "n_editor"
   },
   {
