@@ -578,6 +578,14 @@ class SaveSlotsDialog(QDialog):
             self.accept()
 
 
+def segment_speed(seg, settings):
+    """段落显示速度：写死的 0 是历史脏数据（界面上最小档是 10），按未设置处理。"""
+    speed = seg.get("text_speed")
+    if not speed:
+        speed = settings.get("text_speed", 50)
+    return max(0, min(100, int(speed)))
+
+
 class PlayerPage(QWidget):
     """游玩页面：把画布上的流程跑成一部可玩的 galgame。
 
@@ -1117,10 +1125,7 @@ class PlayerPage(QWidget):
         # 文本（打字机）
         name = seg.get("char", NARRATOR)
         color = self.model.character_color(name)
-        speed = seg.get("text_speed")
-        if speed is None:
-            speed = self.settings.get("text_speed", 50)
-        speed = max(0, min(100, int(speed)))
+        speed = segment_speed(seg, self.settings)
         self._seg_speed = speed              # 倍速切换即时生效的基础速度
         size = int(seg.get("font_size") or 34)
         # 历史记录：本段全文（不管打没打完，回看时看得见）

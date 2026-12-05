@@ -7,6 +7,7 @@ from unittest.mock import patch
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from plastic_memory.qt import QApplication, QTabWidget
+from plastic_memory.runtime.player import segment_speed
 from plastic_memory.runtime.stage import Typer
 from plastic_memory.services.storage import DEFAULT_SETTINGS
 from plastic_memory.ui.settings import (
@@ -109,3 +110,19 @@ class TyperInstantTests(unittest.TestCase):
         self.assertGreater(ty.interval_ms(10), 100)
         self.assertEqual(item.toPlainText(), "")
         ty.stop()
+
+
+class SegmentSpeedTests(unittest.TestCase):
+    """段落里写死的 0 是历史脏数据，不能压住全局设置（刘看山筑忆记踩过）。"""
+
+    def test_zero_falls_back_to_the_global_setting(self):
+        self.assertEqual(segment_speed({"text_speed": 0}, {"text_speed": 90}), 90)
+        self.assertEqual(segment_speed({"text_speed": 0.0}, {"text_speed": 70}), 70)
+        self.assertEqual(segment_speed({}, {"text_speed": 70}), 70)
+
+    def test_explicit_value_still_wins(self):
+        self.assertEqual(segment_speed({"text_speed": 30}, {"text_speed": 90}), 30)
+
+    def test_result_is_clamped(self):
+        self.assertEqual(segment_speed({"text_speed": 500}, {}), 100)
+        self.assertEqual(segment_speed({"text_speed": -5}, {"text_speed": 50}), 0)
