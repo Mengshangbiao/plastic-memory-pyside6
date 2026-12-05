@@ -15,8 +15,8 @@ PySide6 可视化视觉小说（Galgame）制作工具与播放器：流程图�
 ## 比赛演示
 
 - **《刘看山筑忆记》**：一部用《可塑性记忆》做的互动教程，43 节点、两处选择、三个结局，开头从首页「设置」讲起，功能讲解全部使用编辑器实机截图。
-- **下载**：[Release v0.6.0](https://github.com/Mengshangbiao/plastic-memory-pyside6/releases/tag/v0.6.0)，解压后双击 `启动游戏.bat`；包内附 `操作介绍.html`。
-- 这个发布包只含《刘看山筑忆记》一部作品，不含其他示例工程，也不含任何 API Key。
+- **下载**：[Release v0.6.0](https://github.com/Mengshangbiao/plastic-memory-pyside6/releases/tag/v0.6.0) 的 `plastic-memory-v0.6.zip`，解压后双击 `可塑性记忆.exe` 打开编辑器，或双击 `启动游戏.bat` 直接试玩；包内附 `操作介绍.html`。
+- 这个发布包是**编辑器版**：带《可塑性记忆》编辑器本体，示例只含《刘看山筑忆记》一部作品，不含其他示例工程，也不含任何 API Key。
 
 ## 快速开始
 
