@@ -24,7 +24,9 @@
         "生气",
         "害羞",
         "失落"
-      ]
+      ],
+      "voice_id": "xiaoxiao",
+      "voice_pitch": 4
     },
     {
       "name": "阿橘",
@@ -34,14 +36,15 @@
       "want": "",
       "fear": "",
       "bottom_line": "",
-      "style": "",
+      "style": "日系赛璐璐",
       "expressions": [
         "平静",
         "微笑",
         "惊讶",
         "难过",
         "生气"
-      ]
+      ],
+      "voice_id": "yunxia"
     },
     {
       "name": "小柴",
@@ -51,14 +54,16 @@
       "want": "",
       "fear": "",
       "bottom_line": "",
-      "style": "",
+      "style": "日系赛璐璐",
       "expressions": [
         "平静",
         "微笑",
         "惊讶",
         "难过",
         "生气"
-      ]
+      ],
+      "voice_id": "xiaobei",
+      "voice_rate": 1
     }
   ],
   "nodes": [
@@ -239,7 +244,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_d95617bb.mp3",
           "stage": {
             "images": [
               {
@@ -289,7 +294,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_6a878e89.mp3",
           "stage": {
             "images": [
               {
@@ -326,7 +331,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_61f1fbf5.mp3",
           "stage": {
             "images": [
               {
@@ -400,7 +405,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_15e7d819.mp3",
           "stage": {
             "images": [
               {
@@ -495,7 +500,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "阿橘_529bf2bd.mp3",
           "stage": {
             "images": [
               {
@@ -558,7 +563,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "小柴_3828cd53.mp3",
           "stage": {
             "images": [
               {
@@ -626,7 +631,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_dfb640d1.mp3",
           "stage": {
             "images": [
               {
@@ -762,7 +767,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "阿橘_ffbdf685.mp3",
           "stage": {
             "images": [
               {
@@ -830,7 +835,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "小柴_814c4eab.mp3",
           "stage": {
             "images": [
               {
@@ -956,7 +961,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_37f869dc.mp3",
           "stage": {
             "images": [
               {
@@ -1135,7 +1140,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "阿橘_c36ef918.mp3",
           "stage": {
             "images": [
               {
@@ -1235,7 +1240,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "小柴_c0017baa.mp3",
           "stage": {
             "images": [
               {
@@ -1285,7 +1290,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "阿橘_04a733d6.mp3",
           "stage": {
             "images": [
               {
@@ -1501,7 +1506,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "小柴_db4f26e7.mp3",
           "stage": {
             "images": [
               {
@@ -1556,7 +1561,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "阿橘_1f713c76.mp3",
           "stage": {
             "images": [
               {
@@ -1666,7 +1671,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_ddf64de7.mp3",
           "stage": {
             "images": [
               {
@@ -1837,7 +1842,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "小柴_00d36fdb.mp3",
           "stage": {
             "images": [
               {
@@ -1887,7 +1892,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "阿橘_8ce5d876.mp3",
           "stage": {
             "images": [
               {
@@ -1987,7 +1992,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_65aad899.mp3",
           "stage": {
             "images": [
               {
@@ -2179,7 +2184,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "阿橘_6bd964a3.mp3",
           "stage": {
             "images": [
               {
@@ -2242,7 +2247,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "小柴_1c63bde6.mp3",
           "stage": {
             "images": [
               {
@@ -2305,7 +2310,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "阿橘_d612b93d.mp3",
           "stage": {
             "images": [
               {
@@ -2395,7 +2400,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "阿橘_c9de8a0f.mp3",
           "stage": {
             "images": [
               {
@@ -2495,7 +2500,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "阿橘_6098bd81.mp3",
           "stage": {
             "images": [
               {
@@ -2545,7 +2550,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_636947ee.mp3",
           "stage": {
             "images": [
               {
@@ -2645,7 +2650,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "阿橘_135bd41c.mp3",
           "stage": {
             "images": [
               {
@@ -2711,7 +2716,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "小柴_c4fa8e8b.mp3",
           "stage": {
             "images": [
               {
@@ -2861,7 +2866,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "小柴_9c450f6c.mp3",
           "stage": {
             "images": [
               {
@@ -2924,7 +2929,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "阿橘_80bbbbda.mp3",
           "stage": {
             "images": [
               {
@@ -3034,7 +3039,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_fb84ce20.mp3",
           "stage": {
             "images": [
               {
@@ -3294,7 +3299,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "小柴_96a8e291.mp3",
           "stage": {
             "images": [
               {
@@ -3357,7 +3362,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_39dce42f.mp3",
           "stage": {
             "images": [
               {
@@ -3575,7 +3580,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "阿橘_503bd147.mp3",
           "stage": {
             "images": [
               {
@@ -3638,7 +3643,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "小柴_982a2022.mp3",
           "stage": {
             "images": [
               {
@@ -3764,7 +3769,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_eb193ba0.mp3",
           "stage": {
             "images": [
               {
@@ -3843,7 +3848,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "小柴_deb1f903.mp3",
           "stage": {
             "images": [
               {
@@ -3898,7 +3903,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "阿橘_0ba93caa.mp3",
           "stage": {
             "images": [
               {
@@ -3953,7 +3958,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "小柴_051889d3.mp3",
           "stage": {
             "images": [
               {
@@ -4003,7 +4008,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_00ef53ce.mp3",
           "stage": {
             "images": [
               {
@@ -4129,7 +4134,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "阿橘_60373c7a.mp3",
           "stage": {
             "images": [
               {
@@ -4192,7 +4197,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "小柴_c61e8621.mp3",
           "stage": {
             "images": [
               {
@@ -4318,7 +4323,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "阿橘_86f3bd69.mp3",
           "stage": {
             "images": [
               {
@@ -4381,7 +4386,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_acc9860f.mp3",
           "stage": {
             "images": [
               {
@@ -4460,7 +4465,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "小柴_6f1c3d88.mp3",
           "stage": {
             "images": [
               {
@@ -4523,7 +4528,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "阿橘_563120d8.mp3",
           "stage": {
             "images": [
               {
@@ -4649,7 +4654,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_7893b979.mp3",
           "stage": {
             "images": [
               {
@@ -4775,7 +4780,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "小柴_a67bfb78.mp3",
           "stage": {
             "images": [
               {
@@ -4838,7 +4843,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "阿橘_331e1d44.mp3",
           "stage": {
             "images": [
               {
@@ -4993,7 +4998,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_04672b5e.mp3",
           "stage": {
             "images": [
               {
@@ -5056,7 +5061,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_247e7e80.mp3",
           "stage": {
             "images": [
               {
@@ -5119,7 +5124,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_b624fd70.mp3",
           "stage": {
             "images": [
               {
@@ -5187,7 +5192,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_f7c56a9f.mp3",
           "stage": {
             "images": [
               {
@@ -5316,7 +5321,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "阿橘_bf6ab1eb.mp3",
           "stage": {
             "images": [
               {
@@ -5371,7 +5376,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "小柴_a7ae67e8.mp3",
           "stage": {
             "images": [
               {
@@ -5488,7 +5493,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_654b60e4.mp3",
           "stage": {
             "images": [
               {
@@ -5664,7 +5669,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "小柴_f4365a60.mp3",
           "stage": {
             "images": [
               {
@@ -5727,7 +5732,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "阿橘_b3361769.mp3",
           "stage": {
             "images": [
               {
@@ -5837,7 +5842,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_d9d96e94.mp3",
           "stage": {
             "images": [
               {
@@ -6000,7 +6005,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_f8af9df4.mp3",
           "stage": {
             "images": [
               {
@@ -6037,7 +6042,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_2025776c.mp3",
           "stage": {
             "images": [
               {
@@ -6074,7 +6079,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_4314b3b5.mp3",
           "stage": {
             "images": [
               {
@@ -6153,7 +6158,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_cabc7c58.mp3",
           "stage": {
             "images": [
               {
@@ -6195,7 +6200,7 @@
           "bgm": "continue",
           "text_speed": null,
           "font_size": 34,
-          "voice": "",
+          "voice": "大肥鱼_1811aabd.mp3",
           "stage": {
             "images": [
               {
@@ -6450,7 +6455,7 @@
             ]
           },
           "bgm": "continue",
-          "voice": "",
+          "voice": "阿橘_225bdc3a.mp3",
           "text_speed": null,
           "font_size": 34
         }
@@ -6566,7 +6571,7 @@
             ]
           },
           "bgm": "continue",
-          "voice": "",
+          "voice": "小柴_c05d29c1.mp3",
           "text_speed": null,
           "font_size": 34
         }
@@ -6656,7 +6661,7 @@
             ]
           },
           "bgm": "continue",
-          "voice": "",
+          "voice": "大肥鱼_1ce8ade3.mp3",
           "text_speed": null,
           "font_size": 34
         }

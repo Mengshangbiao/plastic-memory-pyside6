@@ -1,0 +1,25 @@
+{
+  "meta": {
+    "app": "可塑性记忆",
+    "version": "0.6"
+  },
+  "skin": {
+    "dialog": "SAKURA",
+    "choice": "SAKURA"
+  },
+  "characters": [],
+  "nodes": [
+    {
+      "id": "start",
+      "type": "开幕",
+      "x": 0.0,
+      "y": 0.0,
+      "label": "开幕",
+      "segments": [],
+      "open_stage": {
+        "images": []
+      }
+    }
+  ],
+  "edges": []
+}

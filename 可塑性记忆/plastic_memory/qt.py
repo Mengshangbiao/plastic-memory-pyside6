@@ -21,7 +21,7 @@ try:
         QGraphicsTextItem, QGraphicsView, QHBoxLayout, QInputDialog, QLabel,
         QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox,
         QProgressBar, QProgressDialog, QPlainTextEdit, QPushButton, QRubberBand, QScrollArea, QSlider, QSpinBox, QSplitter,
-        QStackedWidget, QTabWidget, QTextEdit, QVBoxLayout, QWidget, QGraphicsOpacityEffect,
+        QStackedWidget, QStyle, QTabWidget, QTextEdit, QVBoxLayout, QWidget, QGraphicsOpacityEffect,
     )
     _HAS_QT = True
 except Exception:

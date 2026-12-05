@@ -1,2 +1,7 @@
 # Verified with Python 3.11.9 on Windows.
 PySide6==6.11.1
+
+# 可选：角色卡「声音」分区的试听用 edge-tts（微软免费在线语音合成）。
+# 第一次点「▶ 试听」时编辑器会问一下、后台用 pip 装进当前 Python，不用提前装。
+# 命令行手动装：python -m pip install --upgrade edge-tts
+# edge-tts>=7.0

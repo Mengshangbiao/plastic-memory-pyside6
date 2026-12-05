@@ -12,6 +12,7 @@ from plastic_memory.ai.cards import (
 from plastic_memory.ai.client import ai_outline_md_path
 from plastic_memory.constants import ACCENT, FONT_UI, HAIRLINE, NARRATOR, PANEL, TEXT_MAIN
 from plastic_memory.qt import (
+    QAudioOutput,
     QBrush,
     QColor,
     QComboBox,
@@ -24,13 +25,22 @@ from plastic_memory.qt import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QMediaPlayer,
     QMessageBox,
     QPushButton,
+    QScrollArea,
+    QSpinBox,
+    QStyle,
     QTextEdit,
+    QUrl,
     QVBoxLayout,
     QWidget,
     Qt,
+    _HAS_AUDIO,
+    _qt_alive,
 )
+
+from plastic_memory.services import tts
 
 from plastic_memory.ui.input_guard import InputGuard
 
@@ -53,6 +63,12 @@ class CharacterCardPage(QWidget):
         self._current = None             # 当前编辑中的名字
         self._loading = False
         self._ignore_commit = False      # 重建列表时不把旧表单写回新卡片
+
+        # 配音试听：合成在后台线程，播放在页面自己的一条音频通道上
+        self._voice_worker = None
+        self._install_worker = None
+        self._player = None
+        self._audio = None
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(48, 32, 48, 24)
@@ -114,9 +130,21 @@ class CharacterCardPage(QWidget):
         left.addLayout(row2)
         body.addLayout(left)
 
-        # -- 右：设定表单 ---------------------------------------------------
+        # -- 右：设定表单（滚动区：小窗口也能上下翻，不把预览框压扁） ---------
         right = QVBoxLayout()
         right.setSpacing(8)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        inner = QWidget()
+        inner.setObjectName("cardScrollBody")
+        inner.setStyleSheet("QWidget#cardScrollBody { background: transparent; }")
+        box = QVBoxLayout(inner)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.setSpacing(8)
+        scroll.setWidget(inner)
         panel = QFrame()
         panel.setObjectName("panel")
         pv = QVBoxLayout(panel)
@@ -147,11 +175,60 @@ class CharacterCardPage(QWidget):
             self._style.addItem(s, s)
         form.addRow("画风：", self._style)
         pv.addLayout(form)
-        right.addWidget(panel)
+
+        # -- 声音：给这张卡挑一个预设音色，试听一句 ---------------------------
+        rule = QFrame()
+        rule.setFrameShape(QFrame.Shape.HLine)
+        rule.setStyleSheet("color:#262B33;")
+        pv.addWidget(rule)
+        sound = QFormLayout()
+        sound.setSpacing(6)
+        voice_row = QHBoxLayout()
+        voice_row.setSpacing(6)
+        self._voice = QComboBox()
+        self._voice.setToolTip("这个人物说话的声音；选「不配音」就只显示文字")
+        self._voice.addItem("（不配音）", "")
+        for item in tts.PRESET_VOICES:
+            self._voice.addItem(tts.voice_label(item["id"]), item["id"])
+        # 用系统自带的播放三角图标，不用「▶」字符：某些界面字体没有这个字形，会变成方块
+        self._b_preview = QPushButton("试听")
+        try:
+            self._b_preview.setIcon(self._b_preview.style().standardIcon(
+                QStyle.SP_MediaPlay))
+        except Exception:                    # 拿不到系统图标就只留文字，不耽误事
+            pass
+        self._b_preview.setObjectName("btnGhost")
+        self._b_preview.setToolTip("用这个音色念一句试用台词")
+        self._b_preview.clicked.connect(self._preview_voice)
+        voice_row.addWidget(self._voice, 1)
+        voice_row.addWidget(self._b_preview)
+        sound.addRow("音色：", voice_row)
+        self._voice_hint = QLabel(tts.describe_hint(""))
+        self._voice_hint.setWordWrap(True)
+        self._voice_hint.setStyleSheet(
+            f"font-family:'{FONT_UI}'; font-size:11px; color:#969CA4;")
+        sound.addRow("", self._voice_hint)
+        self._voice_rate = QSpinBox()
+        self._voice_rate.setRange(-50, 50)
+        self._voice_rate.setSuffix(" %")
+        self._voice_rate.setToolTip("负数更慢，正数更快")
+        self._voice_pitch = QSpinBox()
+        self._voice_pitch.setRange(-50, 50)
+        self._voice_pitch.setSuffix(" Hz")
+        self._voice_pitch.setToolTip("负数更低沉，正数更尖细")
+        knobs = QHBoxLayout()
+        knobs.setSpacing(6)
+        knobs.addWidget(self._voice_rate)
+        knobs.addWidget(self._voice_pitch)
+        knobs.addStretch(1)
+        sound.addRow("语速／音调：", knobs)
+        pv.addLayout(sound)
+        box.addWidget(panel)
 
         # -- 实时预览：画师会收到什么 ---------------------------------------
         preview_box = QFrame()
         preview_box.setObjectName("panel")
+        preview_box.setMinimumHeight(104)      # 滚动区里被压扁就只剩一行，给个下限
         pvv = QVBoxLayout(preview_box)
         pvv.setContentsMargins(12, 8, 12, 10)
         pvv.setSpacing(6)
@@ -166,8 +243,9 @@ class CharacterCardPage(QWidget):
             f"font-family:'{FONT_UI}'; font-size:12px; color:{TEXT_MAIN};"
             " background:transparent; padding:2px 0;")
         pvv.addWidget(self._preview)
-        right.addWidget(preview_box)
-        right.addStretch(1)
+        box.addWidget(preview_box)
+        box.addStretch(1)
+        right.addWidget(scroll, 1)
 
         self._status = QLabel("")
         self._status.setWordWrap(True)
@@ -200,6 +278,7 @@ class CharacterCardPage(QWidget):
             widget.textChanged.connect(self._refresh_preview)
         self._appearance.textChanged.connect(self._refresh_preview)
         self._style.currentTextChanged.connect(self._refresh_preview)
+        self._voice.currentIndexChanged.connect(self._on_voice_changed)
 
         self._reload_list(select)
 
@@ -231,8 +310,10 @@ class CharacterCardPage(QWidget):
 
     def _set_enabled(self, on):
         for w in (self._role, self._appearance, self._want, self._fear,
-                  self._line, self._exprs, self._style):
+                  self._line, self._exprs, self._style, self._voice,
+                  self._voice_rate, self._voice_pitch):
             w.setEnabled(on)
+        self._b_preview.setEnabled(on and bool(self._voice.currentData()))
         self._b_paint.setEnabled(on)
         self._b_del.setEnabled(on)
         self._b_rename.setEnabled(on)
@@ -245,8 +326,12 @@ class CharacterCardPage(QWidget):
         self._fear.clear()
         self._line.clear()
         self._exprs.clear()
+        self._voice.setCurrentIndex(0)
+        self._voice_rate.setValue(0)
+        self._voice_pitch.setValue(0)
         self._loading = False
         self._preview.setText("")
+        self._update_voice_hint()
 
     def _on_pick(self, _row):
         if self._loading:
@@ -274,8 +359,13 @@ class CharacterCardPage(QWidget):
             self._style.setCurrentIndex(idx)
         else:
             self._style.setEditText(style)
+        vidx = self._voice.findData(str(card.get("voice_id") or ""))
+        self._voice.setCurrentIndex(vidx if vidx >= 0 else 0)
+        self._voice_rate.setValue(int(card.get("voice_rate") or 0))
+        self._voice_pitch.setValue(int(card.get("voice_pitch") or 0))
         self._loading = False
         self._refresh_preview()
+        self._update_voice_hint()
         self._status.setText(card_summary(card).replace("\n", "　"))
 
     def _form_card(self):
@@ -287,6 +377,9 @@ class CharacterCardPage(QWidget):
         card["bottom_line"] = self._line.text().strip()
         card["expressions"] = _split_names(self._exprs.text())
         card["style"] = self._style.currentText().strip()
+        card["voice_id"] = self._voice.currentData() or ""
+        card["voice_rate"] = self._voice_rate.value()
+        card["voice_pitch"] = self._voice_pitch.value()
         return card
 
     def _commit_current(self):
@@ -302,6 +395,95 @@ class CharacterCardPage(QWidget):
         exprs = card.get("expressions") or []
         brief = card_brief(card, exprs[0] if exprs else "")
         self._preview.setText(brief or "（外观还空着，画师拿不到可用的描述）")
+
+    # -- 配音 ---------------------------------------------------------------
+    def _on_voice_changed(self, _index=0):
+        """换音色：更新说明行，并立刻写回卡片。"""
+        self._update_voice_hint()
+        if self._loading:
+            return
+        self._commit_current()
+
+    def _update_voice_hint(self):
+        voice_id = self._voice.currentData() or ""
+        self._voice_hint.setText(tts.describe_hint(voice_id))
+        self._b_preview.setEnabled(bool(voice_id) and self._voice.isEnabled())
+
+    def _preview_voice(self):
+        """合成并播放一句试听；引擎没装就先问要不要装。"""
+        card = self._form_card()
+        voice_id = str(card.get("voice_id") or "")
+        if not voice_id:
+            self._status.setText("先给这个人物挑一个音色，再试听。")
+            return
+        if not tts.edge_tts_installed():
+            if self._confirm_install_tts():
+                self._install_tts()
+            return
+        out = tts.preview_path(voice_id, card.get("voice_rate", 0),
+                               card.get("voice_pitch", 0))
+        self._b_preview.setEnabled(False)
+        self._status.setText("正在合成试听……第一次会慢一点。")
+        worker = tts.VoiceWorker(tts.test_line(card.get("name")), voice_id, out,
+                                 card.get("voice_rate", 0),
+                                 card.get("voice_pitch", 0))
+        worker.done.connect(self._on_preview_done)
+        self._voice_worker = worker
+        tts.start_worker(worker)
+
+    def _on_preview_done(self, ok, payload):
+        if not _qt_alive(self):          # 页面先关了：线程跑完就散，别碰已销毁的控件
+            return
+        self._voice_worker = None
+        self._update_voice_hint()
+        if not ok:
+            self._status.setText(f"试听没成：{payload}")
+            return
+        self._status.setText(f"试听中：{tts.voice_label(self._voice.currentData())}"
+                             "（文件已存到临时目录，正式配音要等段落生成）")
+        self._play_file(payload)
+
+    def _play_file(self, path):
+        """用页面自己的音频通道播放试听文件，不打断舞台上的 BGM。"""
+        if self._player is None:
+            if not _HAS_AUDIO:
+                self._status.setText(f"这台机器的 QtMultimedia 不可用，"
+                                     f"试听文件已经存到：{path}")
+                return
+            self._player = QMediaPlayer(self)
+            self._audio = QAudioOutput(self)
+            self._player.setAudioOutput(self._audio)
+        self._player.setSource(QUrl.fromLocalFile(str(path)))
+        self._player.play()
+
+    def _confirm_install_tts(self):
+        answer = QMessageBox.question(
+            self, "需要语音引擎",
+            "试听要用 edge-tts：微软的免费在线语音合成，装进这个程序自己的 Python。\n\n"
+            "合成时每句都要联网（读出来不花钱），装好一次就一直能用。\n"
+            "现在安装？",
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes)
+        return answer == QMessageBox.Yes
+
+    def _install_tts(self):
+        if self._install_worker is not None:
+            return
+        self._status.setText("正在安装 edge-tts（后台进行，界面还能用）……")
+        worker = tts.InstallerWorker()
+        worker.done.connect(self._on_install_done)
+        self._install_worker = worker
+        tts.start_worker(worker)
+
+    def _on_install_done(self, ok, message):
+        if not _qt_alive(self):
+            return
+        self._install_worker = None
+        if ok:
+            self._status.setText("语音引擎装好了，再点「▶ 试听」。")
+            return
+        QMessageBox.warning(
+            self, "安装失败",
+            f"{message}\n\n也可以手动在命令行运行：\n{tts.manual_command()}")
 
     # -- 操作 ---------------------------------------------------------------
     def _new_character(self):

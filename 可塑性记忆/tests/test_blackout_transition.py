@@ -223,8 +223,12 @@ class PlayerBlackoutTests(unittest.TestCase):
         self.assertTrue(self.player._blackout_active,
                         "220ms 时黑幕还应在停留/淡出阶段")
 
-        # 160 + 90 + 240 后完全揭开。
-        QTest.qWait(320)
+        # 160 + 90 + 240 后完全揭开。这里等「揭开」这个条件，别等死时间：
+        # offscreen / 慢机器上 QTimer 抖动会让固定 320ms 偶发不够。
+        for _ in range(100):                # 上限 2 秒，真揭不开仍然会失败
+            if not self.player._blackout_active:
+                break
+            QTest.qWait(20)
         self.assertFalse(self.player._blackout_active)
         self.assertFalse(self.player._blackout.isVisible())
 

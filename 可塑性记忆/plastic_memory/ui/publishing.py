@@ -31,6 +31,7 @@ from plastic_memory.services.project_io import (
     export_playable_package,
     find_player_exe,
 )
+from plastic_memory.services.web_export import export_web_package, web_package_path
 
 
 def set_all_nodes_blackout(model, enabled=True):
@@ -54,20 +55,26 @@ class _ExportWorker(QObject):
     failed = Signal(str)
     finished = Signal()
 
-    def __init__(self, project_path, data, dest, player_exe):
+    def __init__(self, project_path, data, dest, player_exe, *, web=False):
         super().__init__()
         self.project_path = project_path
         self.data = data
         self.dest = dest
         self.player_exe = player_exe
+        self.web = web
 
     @Slot()
     def run(self):
         try:
-            out = export_playable_package(
-                self.project_path, self.data, self.dest,
-                player_exe=self.player_exe, overwrite=True,
-                progress=self.progress.emit)
+            if self.web:
+                out = export_web_package(
+                    self.project_path, self.data, self.dest,
+                    overwrite=True, progress=self.progress.emit)
+            else:
+                out = export_playable_package(
+                    self.project_path, self.data, self.dest,
+                    player_exe=self.player_exe, overwrite=True,
+                    progress=self.progress.emit)
             self.succeeded.emit(str(out))
         except Exception as exc:
             self.failed.emit(f"{type(exc).__name__}：{exc}")
@@ -76,7 +83,7 @@ class _ExportWorker(QObject):
 
 
 class GameBuildDialog(QDialog):
-    """创建游戏：体检 → 试玩 / 换公用皮肤 / 导出可玩包。"""
+    """创建游戏：体检 → 试玩 / 换公用皮肤 / 导出桌面或网页游戏。"""
 
     def __init__(self, parent, editor):
         super().__init__(parent)
@@ -85,6 +92,7 @@ class GameBuildDialog(QDialog):
         self._export_worker = None
         self._export_result = None
         self._export_error = ""
+        self._export_web = False
         self.setWindowTitle("创建游戏")
         self.setMinimumWidth(460)
         lay = QVBoxLayout(self)
@@ -170,7 +178,7 @@ class GameBuildDialog(QDialog):
 
             # 导出：打包成「只能玩、看不到编辑器」的独立文件夹
             self._player_exe = find_player_exe()
-            self._ck_player = QCheckBox("附带播放器（对方双击就能玩）")
+            self._ck_player = QCheckBox("桌面包附带播放器（对方双击就能玩）")
             self._ck_player.setStyleSheet(
                 f"font-family:'{FONT_UI}'; font-size:12px; color:{TEXT_MAIN};")
             if self._player_exe is not None:
@@ -181,10 +189,11 @@ class GameBuildDialog(QDialog):
             else:
                 self._ck_player.setChecked(False)
                 self._ck_player.setEnabled(False)
-                self._ck_player.setText("未找到播放器：这次只能导出工程包")
+                self._ck_player.setText("未找到桌面播放器：桌面包将只包含工程")
                 self._ck_player.setToolTip(
                     "用 PyInstaller 打包后的主程序导出，会自动附带播放器；"
-                    "源码运行时需要旁边有可塑性记忆_播放器.exe。")
+                    "源码运行时需要旁边有可塑性记忆_播放器.exe。\n"
+                    "网页游戏无需桌面播放器，可直接导出。")
             lay.addWidget(self._ck_player)
 
         btns = QHBoxLayout()
@@ -196,8 +205,15 @@ class GameBuildDialog(QDialog):
             self._b_export.setObjectName("btnGhost")
             self._b_export.setToolTip("生成一个只含工程、素材和播放器的文件夹")
             self._b_export.clicked.connect(self._export)
+            self._b_web = QPushButton("导出网页游戏…")
+            self._b_web.setObjectName("btnGhost")
+            self._b_web.setToolTip(
+                "导出可在浏览器运行的游戏：打开 index.html 即可游玩，"
+                "也可上传到静态网站；无需附带桌面播放器。")
+            self._b_web.clicked.connect(self._export_web_game)
             btns.addWidget(self._b_play)
             btns.addWidget(self._b_export)
+            btns.addWidget(self._b_web)
         self._b_close = QPushButton("关闭")
         self._b_close.setObjectName("btnGhost")
         self._b_close.clicked.connect(self.reject)
@@ -258,7 +274,26 @@ class GameBuildDialog(QDialog):
                 return
         self._begin_export(dest, with_player)
 
-    def _begin_export(self, dest, with_player):
+    def _export_web_game(self):
+        if self._export_thread is not None or self._errors or not self._commit_skin():
+            return
+        dest = QFileDialog.getExistingDirectory(
+            self, "选择导出位置（会在里面新建网页游戏文件夹）",
+            str(paths.export_root()))
+        if not dest:
+            return
+        target = web_package_path(self.editor.project_path, dest)
+        if target.exists():
+            ret = QMessageBox.question(
+                self, "已存在同名网页游戏",
+                f"{target.name} 已经存在。\n新包完成后再替换旧包；旧包会移入回收站，"
+                "回收站不可用时保留备份。",
+                QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+            if ret != QMessageBox.Yes:
+                return
+        self._begin_export(dest, False, web=True)
+
+    def _begin_export(self, dest, with_player, *, web=False):
         if self._export_thread is not None:
             return
         # 在界面线程捕获数据；后台任务不读取可变模型或接触界面控件。
@@ -266,13 +301,14 @@ class GameBuildDialog(QDialog):
         self._export_result = None
         self._export_error = ""
         self._export_with_player = with_player
+        self._export_web = web
         self._set_export_busy(True)
         self._export_progress.setValue(0)
         self._export_status.setText("正在准备导出……")
         thread = QThread(self)
         worker = _ExportWorker(
             self.editor.project_path, data, dest,
-            self._player_exe if with_player else None)
+            self._player_exe if with_player else None, web=web)
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
         worker.progress.connect(self._export_step)
@@ -286,8 +322,8 @@ class GameBuildDialog(QDialog):
         thread.start()
 
     def _set_export_busy(self, busy):
-        for widget in (self._b_play, self._b_export, self._b_close,
-                       self._cb_dlg, self._cb_choice):
+        for widget in (self._b_play, self._b_export, self._b_web, self._b_close,
+                       self._cb_dlg, self._cb_choice, self._ck_blackout):
             widget.setEnabled(not busy)
         self._ck_player.setEnabled(not busy and self._player_exe is not None)
         self._export_status.show()
@@ -317,7 +353,26 @@ class GameBuildDialog(QDialog):
                 f"没有导出成功：\n{self._export_error}\n\n"
                 "可以检查目标文件夹是否被占用、磁盘空间是否足够。")
             return
-        self._show_export_complete(self._export_result, self._export_with_player)
+        if self._export_web:
+            self._show_web_export_complete(self._export_result)
+        else:
+            self._show_export_complete(self._export_result, self._export_with_player)
+
+    def _show_web_export_complete(self, out):
+        box = QMessageBox(self)
+        box.setWindowTitle("网页游戏导出完成")
+        box.setText(f"已导出到：\n{out}")
+        box.setInformativeText(
+            "打开 index.html 即可在浏览器游玩；把整个文件夹上传到静态网站后，"
+            "也可通过链接分享。存档保存在玩家浏览器，可导出备份。")
+        b_play = box.addButton("在浏览器试玩", QMessageBox.ButtonRole.ActionRole)
+        b_open = box.addButton("打开所在文件夹", QMessageBox.ButtonRole.ActionRole)
+        box.addButton("好", QMessageBox.ButtonRole.AcceptRole)
+        box.exec()
+        if box.clickedButton() is b_play:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(out / "index.html")))
+        elif box.clickedButton() is b_open:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(out)))
 
     def _show_export_complete(self, out, with_player):
         box = QMessageBox(self)

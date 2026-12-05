@@ -52,6 +52,7 @@ from plastic_memory.ui.flow import FlowScene, FlowView, GhostPreview, ToolList
 from plastic_memory.ui.library import LibraryDialog
 from plastic_memory.ui.publishing import GameBuildDialog
 from plastic_memory.ui.stage_editor import StageEditor
+from plastic_memory.ui.voice_batch import VoiceBatchDialog
 from plastic_memory.ui.story_dialogs import (
     ChoiceCondDialog,
     ChoiceEditDialog,
@@ -307,6 +308,12 @@ class EditorPage(QWidget):
             "人物的外观、想要、怕、底线、表情。\\n"
             "画师生成人物图时读的就是这里，同一角色才画得一致。")
         btn_card.clicked.connect(self.open_cards)
+        btn_voice = QPushButton("配音…")
+        btn_voice.setObjectName("btnGhost")
+        btn_voice.setToolTip(
+            "按角色卡的音色，把整份剧情的台词批量合成成语音。\\n"
+            "同一句台词只合成一次，改过的台词才重新生成。")
+        btn_voice.clicked.connect(self.open_voice_batch)
         btn_build = QPushButton("创建游戏…")
         btn_build.clicked.connect(self.build_game)
         tl.addWidget(btn_open)
@@ -314,6 +321,7 @@ class EditorPage(QWidget):
         tl.addWidget(btn_dir)
         tl.addWidget(btn_paint)
         tl.addWidget(btn_card)
+        tl.addWidget(btn_voice)
         tl.addWidget(btn_build)
         root.addWidget(top)
 
@@ -835,6 +843,10 @@ class EditorPage(QWidget):
     def open_cards(self):
         """角色卡：编辑/查看人物设定，画师从这里取外观。"""
         CharacterCardDialog(self, self).exec()
+
+    def open_voice_batch(self):
+        """批量配音：台词 → 按人物音色合成 mp3 → 写回段落。"""
+        VoiceBatchDialog(self, self).exec()
 
     # -- 状态与消息 ---------------------------------------------------------
     def say(self, text, warn=False):

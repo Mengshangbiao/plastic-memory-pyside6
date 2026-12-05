@@ -11,6 +11,10 @@ import unicodedata
 # 角色卡固定字段；顺序即编辑界面的显示顺序
 CARD_FIELDS = ("role", "appearance", "want", "fear", "bottom_line", "style")
 
+# 配音设定：voice_id 是内置预设音色的稳定 id，两个旋钮是语速／音调（-50…+50）。
+# 单独列一组，是为了让「设定内容」和「怎么念」在数据上分得开。
+VOICE_FIELDS = ("voice_id", "voice_rate", "voice_pitch")
+
 DEFAULT_EXPRESSIONS = ("平静", "微笑", "惊讶", "难过", "生气")
 
 # 故事线.md 里的中文字段名 → 角色卡字段
@@ -34,7 +38,18 @@ def blank_card(name, color=""):
         card[field] = ""
     card["expressions"] = list(DEFAULT_EXPRESSIONS)
     card["aliases"] = []
+    card["voice_id"] = ""
+    card["voice_rate"] = 0
+    card["voice_pitch"] = 0
     return card
+
+
+def _as_int(value, default=0):
+    """把工程里可能存成字符串/浮点的数值读成整数。"""
+    try:
+        return int(round(float(value)))
+    except (TypeError, ValueError):
+        return default
 
 
 def card_from_entry(entry):
@@ -43,6 +58,9 @@ def card_from_entry(entry):
     card = blank_card(entry.get("name", ""), entry.get("color", ""))
     for field in CARD_FIELDS:
         card[field] = str(entry.get(field) or "").strip()
+    card["voice_id"] = str(entry.get("voice_id") or "").strip()
+    card["voice_rate"] = _as_int(entry.get("voice_rate"))
+    card["voice_pitch"] = _as_int(entry.get("voice_pitch"))
     exprs = entry.get("expressions")
     if isinstance(exprs, (list, tuple)):
         parsed = [str(x).strip() for x in exprs if str(x).strip()]
@@ -62,6 +80,22 @@ def card_to_entry(card, base=None):
         entry["color"] = color
     for field in CARD_FIELDS:
         entry[field] = str(card.get(field) or "").strip()
+    # 配音设定只在卡片认识这些键时才写，旧调用方传进来的裸 dict 不会被清掉；
+    # 默认值（空 id / 0）不落盘，老工程不会平白多出三个键。
+    if "voice_id" in card:
+        voice_id = str(card.get("voice_id") or "").strip()
+        if voice_id:
+            entry["voice_id"] = voice_id
+        else:
+            entry.pop("voice_id", None)
+    for field in VOICE_FIELDS[1:]:
+        if field not in card:
+            continue
+        value = _as_int(card.get(field))
+        if value:
+            entry[field] = value
+        else:
+            entry.pop(field, None)
     entry["expressions"] = [str(x).strip() for x in (card.get("expressions") or [])
                             if str(x).strip()]
     aliases = [str(x).strip() for x in card_aliases(card) if str(x).strip() != entry["name"]]
@@ -237,6 +271,9 @@ def parse_cast_md(md):
             continue
         current = blank_card(name)
         current["role"] = rest
+        # 故事线里不写声音：把声音字段摘掉，同步时就不会用空值覆盖已选的音色
+        for field in VOICE_FIELDS:
+            current.pop(field, None)
         cards.append(current)
     return cards
 

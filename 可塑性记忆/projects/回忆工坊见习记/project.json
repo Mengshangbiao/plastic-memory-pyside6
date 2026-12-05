@@ -10,11 +10,25 @@
   "characters": [
     {
       "name": "橘爷",
-      "color": "#FFB86B"
+      "color": "#FFB86B",
+      "role": "",
+      "appearance": "",
+      "want": "",
+      "fear": "",
+      "bottom_line": "",
+      "style": "清透水彩",
+      "expressions": []
     },
     {
       "name": "柴旺",
-      "color": "#FF5C5C"
+      "color": "#FF5C5C",
+      "role": "",
+      "appearance": "",
+      "want": "",
+      "fear": "",
+      "bottom_line": "",
+      "style": "",
+      "expressions": []
     }
   ],
   "nodes": [
@@ -292,7 +306,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
@@ -639,7 +654,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
@@ -931,7 +947,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
@@ -1101,7 +1118,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
@@ -1312,7 +1330,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
@@ -1528,7 +1547,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
@@ -1638,7 +1658,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
@@ -1837,7 +1858,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
@@ -2036,7 +2058,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
@@ -2283,7 +2306,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
@@ -2452,7 +2476,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
@@ -2586,7 +2611,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
@@ -2745,7 +2771,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
@@ -3066,7 +3093,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
@@ -3341,7 +3369,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
@@ -3632,7 +3661,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
@@ -3764,7 +3794,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
@@ -3899,7 +3930,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
@@ -4064,7 +4096,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
@@ -4223,7 +4256,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
@@ -4382,7 +4416,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
@@ -4541,7 +4576,8 @@
         "bg": "",
         "blur": false,
         "click": "",
-        "bgm": ""
+        "bgm": "",
+        "blackout": false
       }
     },
     {
