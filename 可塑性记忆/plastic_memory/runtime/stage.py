@@ -770,7 +770,14 @@ class Typer(QObject):
 
     @staticmethod
     def interval_ms(speed):
-        return max(18, int(280 - 2.4 * max(0, min(100, speed))))
+        """速度 0-100 → 每字毫秒数。
+
+        二次曲线：中段提速明显，拉满时几乎瞬显。
+        旧版是 280-2.4*v 的直线，默认 50 要 160ms 一个字（约 6 字/秒，慢得发指），
+        就算拉到 100 也还有 40ms；现在 50 约 66ms、70 约 29ms、100 是 8ms。
+        """
+        s = max(0, min(100, int(speed)))
+        return max(8, int(round(8 + 232 * ((100 - s) / 100.0) ** 2)))
 
     def start(self, text, speed, font_px, color=TEXT_MAIN):
         self._full = text or ""
@@ -781,11 +788,17 @@ class Typer(QObject):
         self._item.setFont(f)
         self._item.setDefaultTextColor(QColor(color))
         self._item.setPlainText("")
+        if self._speed >= 100:
+            self.finish()          # 拉满 = 整段直接上屏，不再一个字一个字蹦
+            return
         self._timer.start(self.interval_ms(speed))
 
     def set_speed(self, speed):
         """打字途中变速（2 倍速切换即时生效，不打断已上屏的文字）。"""
         self._speed = max(0, min(100, speed))
+        if self._speed >= 100:
+            self.finish()          # 途中拉到满速也直接补全
+            return
         if self._timer.isActive():
             self._timer.setInterval(self.interval_ms(self._speed))
 

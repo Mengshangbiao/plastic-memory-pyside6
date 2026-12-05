@@ -56,7 +56,7 @@ from plastic_memory.ui.ai_dialogs import AiStoryDialog, DirectorDialog, PainterD
 from plastic_memory.ui.assets import ImportDialog
 from plastic_memory.ui.flow import AnchorPoint
 from plastic_memory.ui.library import LibraryDialog
-from plastic_memory.ui.settings import SettingsDialog
+from plastic_memory.ui.settings import PlayerSettingsDialog, SettingsDialog
 from plastic_memory.ui.stage_canvas import StageGridScene
 from plastic_memory.ui.stage_dialogs import ButtonEditDialog, DlgEditDialog, DlgPreviewItem
 from plastic_memory.ui.stage_editor import StageEditor
@@ -1835,9 +1835,9 @@ def _run_interact():
            "播放器模式：不构造菜单/编辑器")
     expect(host.player.model is not None and len(host.player.model.nodes) > 0,
            "播放器模式：工程能载入")
-    dlg_p = SettingsDialog(None, dict(host.settings), player_mode=True)
-    expect(all(w.isHidden() for w in dlg_p.findChildren(QLineEdit)),
-           "播放器模式：设置页隐藏 AI 通道")
+    dlg_p = PlayerSettingsDialog(None, dict(host.settings))
+    expect(not hasattr(dlg_p, "_tabs") and dlg_p.findChildren(QLineEdit) == [],
+           "游戏设置里没有 AI 通道")
     dlg_p.deleteLater()
     host.close()
     host.deleteLater()

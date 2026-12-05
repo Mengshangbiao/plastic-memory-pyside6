@@ -68,7 +68,7 @@ from plastic_memory.runtime.appearance import animate_appear
 from plastic_memory.runtime.stage import RuntimeImage, StageAnimator, Typer
 from plastic_memory.services.assets import AssetManager
 from plastic_memory.services.storage import save_json
-from plastic_memory.ui.settings import SettingsDialog
+from plastic_memory.ui.settings import PlayerSettingsDialog
 from plastic_memory.ui.skin import SKIN_DEFS, _skin_of
 
 
@@ -1313,9 +1313,8 @@ class PlayerPage(QWidget):
         self._hist_text.setHtml("".join(parts))
 
     def _open_settings(self):
-        """游玩中打开设置（音量/文字速度/全屏实时生效，同主菜单）。"""
-        SettingsDialog(self.window(), self.shell.settings,
-                       player_mode=bool(getattr(self.shell, "player_only", False))).exec()
+        """游玩中打开设置：只有声音、文字速度、全屏，没有 AI 配置。"""
+        PlayerSettingsDialog(self.window(), self.shell.settings).exec()
 
     # -- 跳过对话（轻量：文本瞬间上屏 + 自动推进） --------------------------
     SKIP_MS = 90                    # 每段跳过停留，看到文字一闪而过的节奏

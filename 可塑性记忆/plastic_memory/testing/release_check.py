@@ -21,7 +21,7 @@ from plastic_memory.qt import QApplication, QColor, QImage, QMainWindow, QMessag
 from plastic_memory.runtime.player import DlgGItem, PlayerPage, SaveSlotsDialog
 from plastic_memory.services.audio import AudioBus
 from plastic_memory.services.storage import DEFAULT_SETTINGS
-from plastic_memory.ui.settings import SettingsDialog
+from plastic_memory.ui.settings import PlayerSettingsDialog
 from plastic_memory.ui.theme import QSS, _apply_dark_palette
 
 
@@ -134,7 +134,8 @@ def _image_buttons(player, output):
             finally:
                 timer.stop()
                 timer.deleteLater()
-            expected = {"load": SaveSlotsDialog, "settings": SettingsDialog, "exit": QMessageBox}.get(action)
+            expected = {"load": SaveSlotsDialog, "settings": PlayerSettingsDialog,
+                        "exit": QMessageBox}.get(action)
             if expected:
                 _require(dialogs == [(expected.__name__, True)], f"{action} 弹窗或鼠标释放错误：{dialogs}")
                 _require(player._phase == "opening", f"{action} 同时推进了剧情")

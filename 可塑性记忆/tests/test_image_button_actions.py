@@ -84,7 +84,7 @@ class ImageActionTests(QtRuntimeTests):
 
                 with patch.object(player, '_open_load_dialog', side_effect=lambda: called('load')), \
                         patch.object(player, '_quit_play', side_effect=lambda: called('exit')), \
-                        patch('plastic_memory.runtime.player.SettingsDialog') as dialog:
+                        patch('plastic_memory.runtime.player.PlayerSettingsDialog') as dialog:
                     dialog.return_value.exec.side_effect = lambda: called('settings')
                     self.click(player, item, lambda: self.assertEqual(calls, []))
                     self.assertEqual(calls, [action])
