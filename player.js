@@ -102,6 +102,20 @@
     if (mode === "bounce") s.y += 200*Math.abs(Math.cos(t*Math.PI*2.5))*(1-t);
     return s;
   }
+  // 手动画圆角矩形：部分手机浏览器（旧 Safari / 微信内核）没有 roundRect，
+  // 或对其参数类型极敏感，会抛 “cannot be converted to a sequence”。
+  function roundedPath(ctx, x, y, w, h, r) {
+    if (![x, y, w, h, r].every(Number.isFinite) || w <= 0 || h <= 0) return false;
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+    return true;
+  }
   function keyed(images) {
     const counts = new Map();
     return images.map((img, i) => {
@@ -206,7 +220,7 @@
         if (item.img.is_text) this.text(item.img,s);
         else if (item.img.is_button) {
           ctx.fillStyle="#151a23e8"; ctx.strokeStyle="#8fb4ff"; ctx.lineWidth=2;
-          ctx.beginPath(); ctx.roundRect(-s.w/2,-s.h/2,s.w,s.h,Math.min(14,s.h/2)); ctx.fill(); ctx.stroke();
+          if (roundedPath(ctx, -s.w / 2, -s.h / 2, s.w, s.h, Math.min(14, s.h / 2))) { ctx.fill(); ctx.stroke(); }
           ctx.fillStyle="#e6e8eb"; ctx.font="28px 'Microsoft YaHei UI',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(item.img.text || "按钮",0,0,s.w-28);
         } else if (sample.blend) {
           // Draw the outgoing and incoming images with complementary opacity.
