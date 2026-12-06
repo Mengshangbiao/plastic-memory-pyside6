@@ -471,6 +471,39 @@
   }
   function resize() { const scale=Math.min(innerWidth/1600,innerHeight/900); $("stage").style.transform=`scale(${scale})`; }
   addEventListener("resize",resize); resize();
+  // 16:9 游戏在竖屏手机上只有一条窄缝，先引导横屏；能锁就锁，不能锁就提示手动旋转。
+  const rotateGate=$("rotate");
+  let rotateSkipped=false;
+  try { rotateSkipped=sessionStorage.getItem("pm-rotate-skip")==="1"; } catch(_) {}
+  const isPortrait=()=>innerHeight>innerWidth;
+  function syncRotate(){
+    if(!isPortrait()){ rotateGate.hidden=true; return; }
+    rotateGate.hidden=rotateSkipped;
+    const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+    $("rotate-tip").textContent=ios
+      ? "iPhone / iPad：请先在控制中心关闭「竖屏锁定」，再把手机横过来。"
+      : "点「全屏横屏」后，浏览器会尝试锁定横屏；若没反应，请手动旋转手机。";
+  }
+  async function enterLandscape(){
+    try{
+      if(!document.fullscreenElement) await document.documentElement.requestFullscreen();
+      if(screen.orientation&&screen.orientation.lock) await screen.orientation.lock("landscape");
+    }catch(_){}
+    setTimeout(syncRotate,450);
+  }
+  async function toggleFullscreen(){
+    if(document.fullscreenElement){ try{ await document.exitFullscreen(); }catch(_){} setTimeout(syncRotate,300); return; }
+    await enterLandscape();
+  }
+  $("rotate-enter").addEventListener("click",enterLandscape);
+  $("rotate-skip").addEventListener("click",()=>{
+    rotateSkipped=true;
+    try{ sessionStorage.setItem("pm-rotate-skip","1"); }catch(_){}
+    rotateGate.hidden=true;
+  });
+  addEventListener("orientationchange",()=>setTimeout(syncRotate,350));
+  document.addEventListener("fullscreenchange",()=>setTimeout(syncRotate,350));
+  syncRotate();
   $("enter").addEventListener("click",()=>{ started=true; $("gate").hidden=true; player.reset(); });
   $("viewport").addEventListener("click",()=>player.click());
   $("ending").addEventListener("click",event=>{ event.stopPropagation(); player.reset(); }); skin($("ending"),data.skin.choice,true);
@@ -479,6 +512,7 @@
     const tool=event.target.dataset.tool; if (!tool || !started) return;
     if (tool==="save" || tool==="load") openSlots(tool);
     else if (tool==="settings") openSettings(); else if (tool==="history") openHistory();
+    else if (tool==="fullscreen") toggleFullscreen();
     else if (tool==="title") titlePrompt();
     else { player.toggle(tool==="hide"?"hidden":tool); $("viewport").focus({preventScroll:true}); }
   });
