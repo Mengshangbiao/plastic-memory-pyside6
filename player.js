@@ -156,6 +156,14 @@
     });
   }
   document.addEventListener("pointerdown", () => { if (!audio._unlocked) audio.unlock(); }, { passive: true });
+  if (location.search.includes("debug=1")) {
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:999999;background:#000c;color:#9fe;padding:4px 8px;font:12px monospace;border-radius:4px";
+    document.body.appendChild(box);
+    setInterval(() => {
+      box.textContent = `ctx=${audio.ctx ? audio.ctx.state : "none"} bgm=${audio.bgmName || "-"} node=${audio.bgmNode ? "on" : "off"} buf=${audio.buffers.size} voice=${audio.voiceNode ? "on" : "off"}`;
+    }, 400);
+  }
   const palettes = {
     SAKURA:{panel:"rgba(251,243,245,.96)",border:"#e8899e",text:"#3e2f35",button:"#fffffff8",buttonText:"#8e3f55",hover:"#f6c6d3"},
     night:{panel:"rgba(10,12,16,.76)",border:"#c09a5e",text:"#ffffff",button:"#1e202aeb",buttonText:"#e8d8b8",hover:"#464254"},
@@ -467,7 +475,7 @@
       if (!["text","ending","choices"].includes(this.phase)) throw new Error("进入剧情后才能存档。");
       const node=story.nodes.get(this.node);
       if (!node.segments.length && this.phase!=="choices") throw new Error("这个节点没有可保存的剧情段落。");
-      return {version:1,game:data.web.id,node:this.node,seg_index:Math.max(0,Math.min(this.index,node.segments.length-1)),history:[...story.history],bgm:audio.name,at_choices:this.phase==="choices",ending_complete:this.phase==="ending",ts:new Date().toLocaleString(),where:this.phase==="choices"?`${node.label} · 选择前`:`${node.label} · 第 ${this.index+1} 段`};
+      return {version:1,game:data.web.id,node:this.node,seg_index:Math.max(0,Math.min(this.index,node.segments.length-1)),history:[...story.history],bgm:audio.bgmName,at_choices:this.phase==="choices",ending_complete:this.phase==="ending",ts:new Date().toLocaleString(),where:this.phase==="choices"?`${node.label} · 选择前`:`${node.label} · 第 ${this.index+1} 段`};
     },
     load(raw) {
       const save=story.validateSave(raw);
