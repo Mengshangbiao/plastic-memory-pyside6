@@ -37,62 +37,114 @@
     const img = imageCache.get(key);
     return img.complete && img.naturalWidth ? img : null;
   }
+  // 手机浏览器对 <audio> 的并发解码和自动播放限制很不稳定（华为浏览器尤其明显：
+  // BGM、语音、点击音互相抢解码器，听着像“偶尔响一下”）。这里统一走 Web Audio：
+  // 一个 AudioContext 混音，BGM/语音/音效互不打断，第一次触摸解锁后就能稳定播放。
   const audio = {
-    bgm:null, voice:null, effects:new Set(), name:"",
-    play(media) {
-      const result = media.play();
-      if (result) result.catch(error => {
-        if (error.name === "AbortError") return;
-        // 华为/微信等手机浏览器会在异步加载后拦截 HTMLAudio 的自动播放。
-        // 不把话说死，给一个明确的“开启声音”按钮，点一下就能恢复。
-        showSoundUnlock();
-        if (!this._warned) {
-          this._warned = true;
-          toast("浏览器拦住了声音，点右下角「开启声音」继续。", 4200);
-        }
-      });
+    ctx:null, master:null, buffers:new Map(), bgmNode:null, bgmName:"", voiceNode:null,
+    effects:new Set(), _bgmToken:0, _voiceToken:0, _unlocked:false, _warned:false,
+    ensure() {
+      if (!this.ctx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        this.ctx = new Ctx();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = settings.volume / 100;
+        this.master.connect(this.ctx.destination);
+      }
+      if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+      return this.ctx;
     },
     async unlock() {
+      const ctx = this.ensure();
+      if (!ctx) return;
       try {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (Ctx) {
-          if (!this.ctx) this.ctx = new Ctx();
-          if (this.ctx.state === "suspended") await this.ctx.resume();
-          if (!this._primed) {
-            this._primed = true;
-            const buffer = this.ctx.createBuffer(1, 1, 22050);
-            const source = this.ctx.createBufferSource();
-            source.buffer = buffer; source.connect(this.ctx.destination); source.start(0);
-          }
+        await ctx.resume();
+        if (!this._primed) {
+          this._primed = true;
+          const buffer = ctx.createBuffer(1, 1, 22050);
+          const source = ctx.createBufferSource();
+          source.buffer = buffer; source.connect(this.master); source.start(0);
         }
       } catch (_) {}
       this._unlocked = true;
-      if (this.bgm && this.bgm.paused) this.play(this.bgm);
-      if (this.voice && this.voice.paused) this.play(this.voice);
+      // 解锁前已经开始但没出声的 BGM，补一次。
+      if (this.bgmName && !this.bgmNode) this.setBgm(this.bgmName, true);
     },
-    create(cat, name, loop = false) {
+    async buffer(cat, name, cache = true) {
+      const key = cat + "/" + name;
+      if (cache && this.buffers.has(key)) return this.buffers.get(key);
+      const ctx = this.ensure();
       const source = url(cat, name);
-      if (!source) { if (name) missingAsset(cat, name); return null; }
-      const media = new Audio(source);
-      media.loop = loop; media.volume = settings.volume / 100;
-      media.onerror = () => missingAsset(cat, name);
-      return media;
+      if (!ctx || !source) { if (name) missingAsset(cat, name); return null; }
+      try {
+        const response = await fetch(source);
+        if (!response.ok) throw new Error(String(response.status));
+        const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+        if (cache) this.buffers.set(key, buffer);
+        return buffer;
+      } catch (_) {
+        showSoundUnlock();
+        if (!this._warned) { this._warned = true; toast("音频加载失败：" + name, 3200); }
+        return null;
+      }
     },
-    setBgm(name) {
+    start(buffer, { loop = false, volume = 1 } = {}) {
+      if (!buffer || !this.ensure()) return null;
+      const source = this.ctx.createBufferSource();
+      source.buffer = buffer; source.loop = loop;
+      const gain = this.ctx.createGain();
+      gain.gain.value = volume;
+      source.connect(gain); gain.connect(this.master);
+      source.start(0);
+      return { source, gain };
+    },
+    stopNode(node) {
+      if (!node) return;
+      try { node.source.stop(); } catch (_) {}
+      try { node.source.disconnect(); node.gain.disconnect(); } catch (_) {}
+    },
+    stopBgm() { this.stopNode(this.bgmNode); this.bgmNode = null; },
+    stopVoice() { this.stopNode(this.voiceNode); this.voiceNode = null; },
+    setBgm(name, force = false) {
       name = !name || name === "none" ? "" : name;
-      if (name === this.name && this.bgm) return;
-      this.bgm?.pause(); this.bgm = null; this.name = name;
-      if (name) { this.bgm = this.create("bgm", name, true); if (this.bgm) this.play(this.bgm); }
+      if (name === this.bgmName && this.bgmNode && !force) return;
+      this.bgmName = name;
+      const token = ++this._bgmToken;
+      this.stopBgm();
+      if (!name) return;
+      this.buffer("bgm", name, true).then(buffer => {
+        if (token !== this._bgmToken || this.bgmName !== name) return;
+        this.bgmNode = this.start(buffer, { loop: true });
+      });
     },
-    say(name) { this.voice?.pause(); this.voice = name ? this.create("voice", name) : null; if (this.voice) this.play(this.voice); },
+    say(name) {
+      const token = ++this._voiceToken;
+      this.stopVoice();
+      if (!name) return;
+      this.buffer("voice", name, false).then(buffer => {
+        if (token !== this._voiceToken) return;
+        this.voiceNode = this.start(buffer);
+      });
+    },
     effect(cat, name) {
       if (!name) return;
-      if (this.effects.size >= 8) { const old = this.effects.values().next().value; old.pause(); this.effects.delete(old); }
-      const media = this.create(cat, name);
-      if (media) { this.effects.add(media); const remove = () => this.effects.delete(media); media.addEventListener("ended", remove); media.addEventListener("error", remove); this.play(media); }
+      this.buffer(cat, name, true).then(buffer => {
+        const node = this.start(buffer);
+        if (!node) return;
+        this.effects.add(node);
+        const remove = () => { this.effects.delete(node); this.stopNode(node); };
+        node.source.addEventListener("ended", remove);
+        if (this.effects.size > 8) { const old = this.effects.values().next().value; this.effects.delete(old); this.stopNode(old); }
+      });
     },
-    stop() { this.setBgm(""); this.say(""); for (const media of this.effects) media.pause(); this.effects.clear(); },
-    volume() { for (const media of [this.bgm, this.voice, ...this.effects]) if (media) media.volume = settings.volume / 100; }
+    stop() {
+      ++this._bgmToken; ++this._voiceToken;
+      this.bgmName = ""; this.stopBgm(); this.stopVoice();
+      for (const node of this.effects) this.stopNode(node);
+      this.effects.clear();
+    },
+    volume() { if (this.master) this.master.gain.value = settings.volume / 100; }
   };
   const soundUnlockButton = $("sound-unlock");
   function showSoundUnlock() { if (soundUnlockButton) soundUnlockButton.hidden = false; }
@@ -104,6 +156,14 @@
     });
   }
   document.addEventListener("pointerdown", () => { if (!audio._unlocked) audio.unlock(); }, { passive: true });
+  if (location.search.includes("debug=1")) {
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:999999;background:#000c;color:#9fe;padding:4px 8px;font:12px monospace;border-radius:4px";
+    document.body.appendChild(box);
+    setInterval(() => {
+      box.textContent = `ctx=${audio.ctx ? audio.ctx.state : "none"} bgm=${audio.bgmName || "-"} node=${audio.bgmNode ? "on" : "off"} buf=${audio.buffers.size} voice=${audio.voiceNode ? "on" : "off"}`;
+    }, 400);
+  }
   const palettes = {
     SAKURA:{panel:"rgba(251,243,245,.96)",border:"#e8899e",text:"#3e2f35",button:"#fffffff8",buttonText:"#8e3f55",hover:"#f6c6d3"},
     night:{panel:"rgba(10,12,16,.76)",border:"#c09a5e",text:"#ffffff",button:"#1e202aeb",buttonText:"#e8d8b8",hover:"#464254"},
@@ -415,7 +475,7 @@
       if (!["text","ending","choices"].includes(this.phase)) throw new Error("进入剧情后才能存档。");
       const node=story.nodes.get(this.node);
       if (!node.segments.length && this.phase!=="choices") throw new Error("这个节点没有可保存的剧情段落。");
-      return {version:1,game:data.web.id,node:this.node,seg_index:Math.max(0,Math.min(this.index,node.segments.length-1)),history:[...story.history],bgm:audio.name,at_choices:this.phase==="choices",ending_complete:this.phase==="ending",ts:new Date().toLocaleString(),where:this.phase==="choices"?`${node.label} · 选择前`:`${node.label} · 第 ${this.index+1} 段`};
+      return {version:1,game:data.web.id,node:this.node,seg_index:Math.max(0,Math.min(this.index,node.segments.length-1)),history:[...story.history],bgm:audio.bgmName,at_choices:this.phase==="choices",ending_complete:this.phase==="ending",ts:new Date().toLocaleString(),where:this.phase==="choices"?`${node.label} · 选择前`:`${node.label} · 第 ${this.index+1} 段`};
     },
     load(raw) {
       const save=story.validateSave(raw);
