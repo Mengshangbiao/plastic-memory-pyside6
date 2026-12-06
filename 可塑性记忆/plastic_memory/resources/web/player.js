@@ -138,7 +138,9 @@
           $("stage-buttons").append(button); entry.button = button;
         }
         this.items.set(key,entry);
-        image(asset.cat,asset.name);
+        // 舞台按钮与文字由 canvas 直接绘制，不依赖素材图；
+        // 旧工程会把按钮写成 asset:"start_btn" 这类不存在的名字，不能因此报缺图。
+        if (!img.is_button && !img.is_text && asset.name) image(asset.cat,asset.name);
         for (const motion of img.motions || []) if (motion.replace) image(motion.cat || img.cat,motion.replace);
       }
     }
@@ -503,6 +505,8 @@
   }
   $("game-title").textContent=data.web.title;
   // Warm the opening scene while the user reads the entry screen.
-  for (const img of story.nodes.get(story.start).open_stage?.images || []) if (img.asset) image(img.cat,img.asset);
+  // 按钮/文字是画出来的，不需要素材，旧工程的占位 asset 名不能触发缺图提示。
+  for (const img of story.nodes.get(story.start).open_stage?.images || [])
+    if (img.asset && !img.is_button && !img.is_text) image(img.cat,img.asset);
   requestAnimationFrame(frame);
 })();
