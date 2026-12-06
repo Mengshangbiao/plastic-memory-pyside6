@@ -42,9 +42,33 @@
     play(media) {
       const result = media.play();
       if (result) result.catch(error => {
-        if (error.name === "NotAllowedError") toast("点击画面后可播放声音。", 2600);
-        else if (error.name !== "AbortError") toast("有一段音频无法播放，请检查素材格式。", 3200);
+        if (error.name === "AbortError") return;
+        // 华为/微信等手机浏览器会在异步加载后拦截 HTMLAudio 的自动播放。
+        // 不把话说死，给一个明确的“开启声音”按钮，点一下就能恢复。
+        showSoundUnlock();
+        if (!this._warned) {
+          this._warned = true;
+          toast("浏览器拦住了声音，点右下角「开启声音」继续。", 4200);
+        }
       });
+    },
+    async unlock() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) {
+          if (!this.ctx) this.ctx = new Ctx();
+          if (this.ctx.state === "suspended") await this.ctx.resume();
+          if (!this._primed) {
+            this._primed = true;
+            const buffer = this.ctx.createBuffer(1, 1, 22050);
+            const source = this.ctx.createBufferSource();
+            source.buffer = buffer; source.connect(this.ctx.destination); source.start(0);
+          }
+        }
+      } catch (_) {}
+      this._unlocked = true;
+      if (this.bgm && this.bgm.paused) this.play(this.bgm);
+      if (this.voice && this.voice.paused) this.play(this.voice);
     },
     create(cat, name, loop = false) {
       const source = url(cat, name);
@@ -70,6 +94,16 @@
     stop() { this.setBgm(""); this.say(""); for (const media of this.effects) media.pause(); this.effects.clear(); },
     volume() { for (const media of [this.bgm, this.voice, ...this.effects]) if (media) media.volume = settings.volume / 100; }
   };
+  const soundUnlockButton = $("sound-unlock");
+  function showSoundUnlock() { if (soundUnlockButton) soundUnlockButton.hidden = false; }
+  if (soundUnlockButton) {
+    soundUnlockButton.addEventListener("click", async () => {
+      await audio.unlock();
+      soundUnlockButton.hidden = true;
+      audio.effect("click", "ui_click.wav");
+    });
+  }
+  document.addEventListener("pointerdown", () => { if (!audio._unlocked) audio.unlock(); }, { passive: true });
   const palettes = {
     SAKURA:{panel:"rgba(251,243,245,.96)",border:"#e8899e",text:"#3e2f35",button:"#fffffff8",buttonText:"#8e3f55",hover:"#f6c6d3"},
     night:{panel:"rgba(10,12,16,.76)",border:"#c09a5e",text:"#ffffff",button:"#1e202aeb",buttonText:"#e8d8b8",hover:"#464254"},

@@ -29,4 +29,5 @@ dialog::backdrop{background:#03050bbd;backdrop-filter:blur(8px)}dialog header{di
 .rotate-card h2{font-size:clamp(26px,7vw,38px);margin:10px 0 14px;font-family:Smiley,sans-serif;color:#f7e8cd}
 .rotate-card p{margin:0 0 10px}.rotate-tip{font-size:13px;color:#8590a1}
 .ghost{background:transparent;border-color:#ffffff30;color:#b1bac8;padding:10px 18px;margin-top:8px}
+.sound-unlock{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:120;background:#5c8dff;color:#07080a;border:0;font-weight:700;border-radius:999px;padding:12px 24px;box-shadow:0 8px 30px #0008}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}@media(max-width:600px){dialog{padding:18px}#tools{max-width:90vw}.muted{line-height:1.6}}
