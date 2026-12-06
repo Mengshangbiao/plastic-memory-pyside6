@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <title>{{TITLE}}</title>
-  <link rel="stylesheet" href="player.css?v=8">
-  <script defer src="game-data.js?v=8"></script>
-  <script defer src="core.js?v=8"></script>
-  <script defer src="player.js?v=8"></script>
+  <link rel="stylesheet" href="player.css?v=9">
+  <script defer src="game-data.js?v=9"></script>
+  <script defer src="core.js?v=9"></script>
+  <script defer src="player.js?v=9"></script>
 </head>
 <body>
   <main id="viewport" aria-label="游戏画面" tabindex="-1">
@@ -54,6 +54,7 @@
   </section>
   <dialog id="modal" aria-labelledby="modal-title"><header><h2 id="modal-title"></h2>
     <button id="modal-close" aria-label="关闭">关闭</button></header><div id="modal-body"></div></dialog>
+  <button id="sound-unlock" class="sound-unlock" hidden>🔊 开启声音</button>
   <div id="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>
